@@ -21,6 +21,7 @@ spec:
             data:
               PUSHOVER_URL: pover://{{ .PUSHOVER_USER_KEY }}@{{ .RECYCLARR_PUSHOVER_TOKEN }}
               RADARR_API_KEY: "{{ .RADARR__API_KEY }}"
+              RECYCLARR_API_KEY: "{{ .RECYCLARR_API_KEY }}"
               SONARR_API_KEY: "{{ .SONARR__API_KEY }}"
         dataFrom:
           - extract:
@@ -32,6 +33,9 @@ spec:
           - extract:
               key: recyclarr
               property: RECYCLARR_PUSHOVER_TOKEN
+          - extract:
+              key: recyclarr
+              property: RECYCLARR_API_KEY
           - extract:
               key: pushover
               property: PUSHOVER_USER_KEY
