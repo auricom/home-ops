@@ -28,7 +28,7 @@ env:
   FLATE_PATH: ./kubernetes/flux/cluster
   FLATE_SUPPLY: ./.github/flate/supply.yaml
   # renovate: datasource=github-releases depName=home-operations/flate
-  FLATE_VERSION: v0.8.0
+  FLATE_VERSION: v0.8.1
 
 jobs:
   flate:
