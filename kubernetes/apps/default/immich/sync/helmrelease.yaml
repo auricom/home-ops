@@ -27,7 +27,9 @@ spec:
         type: cronjob
         cronjob:
           concurrencyPolicy: Forbid
-          schedule: "@daily"
+          # must run after Immich's nightly library scan (0 0 * * *) has imported new folders
+          # simplify: fixed 2h offset; if scans outgrow it or the scan cron changes, move this or run hourly
+          schedule: "0 2 * * *"
         containers:
           app:
             image:
