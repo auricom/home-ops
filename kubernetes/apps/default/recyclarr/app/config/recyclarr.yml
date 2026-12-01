@@ -98,19 +98,19 @@ radarr:
           # - eecf3a857724171f968a66cb5719e152 # IMAX
           # - 9f6cbff8cfe4ebbc1bde14c7b7bec0de # IMAX Enhanced
         assign_scores_to:
-          - name: SQP-2
+          - trash_id: c3933358ba2356bafc41524f81471069 # [SQP] SQP-2
 
       # Custom: config/custom-formats/radarr
       - trash_ids:
           - 671a392158bb5b9ececb51a4127f431d # Remux Tier 00
         assign_scores_to:
-          - name: SQP-2
+          - trash_id: c3933358ba2356bafc41524f81471069 # [SQP] SQP-2
 
       # Misc
       - trash_ids:
           - 2899d84dc9372de3408e6d8cc18e9666 # x264
         assign_scores_to:
-          - name: SQP-2
+          - trash_id: c3933358ba2356bafc41524f81471069 # [SQP] SQP-2
             # score: 0 # Uncomment this line to enable x264 releases
 
       # Unwanted
@@ -118,12 +118,12 @@ radarr:
           # Uncomment the next six lines to block all x265 HD releases
           - 839bea857ed2c0a8e084f3cbdbd65ecb # x265 (no HDR/DV)
         assign_scores_to:
-          - name: SQP-2
+          - trash_id: c3933358ba2356bafc41524f81471069 # [SQP] SQP-2
             score: 0
       - trash_ids:
           - dc98083864ea246d05a42df0d05f81cc # x265 (HD)
         assign_scores_to:
-          - name: SQP-2
+          - trash_id: c3933358ba2356bafc41524f81471069 # [SQP] SQP-2
             score: 0
 
       # Optional
@@ -146,7 +146,7 @@ radarr:
           # - f537cf427b64c38c8e36298f657e4828 # Scene
           # - f700d29429c023a5734505e77daeaea7 # DV (Disk)
         assign_scores_to:
-          - name: SQP-2
+          - trash_id: c3933358ba2356bafc41524f81471069 # [SQP] SQP-2
 
       # Optional SDR
       # Only ever use ONE of the following custom formats:
@@ -156,4 +156,4 @@ radarr:
           - 9c38ebb7384dada637be8899efa68e6f # SDR
           # - 25c12f78430a3a23413652cbd1d48d77 # SDR (no WEBDL)
         assign_scores_to:
-          - name: SQP-2
+          - trash_id: c3933358ba2356bafc41524f81471069 # [SQP] SQP-2
