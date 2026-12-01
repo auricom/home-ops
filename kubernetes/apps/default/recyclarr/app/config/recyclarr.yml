@@ -16,6 +16,12 @@ sonarr:
       - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
         reset_unmatched_scores:
           enabled: true
+        qualities:
+          - name: Bluray-1080p Remux
+          - name: WEB 1080p
+            qualities:
+              - WEBRip-1080p
+              - WEBDL-1080p
       - trash_id: d1498e7d189fbe6c7110ceaabb7473e6 # WEB-2160p
         reset_unmatched_scores:
           enabled: true
@@ -36,6 +42,12 @@ sonarr:
         assign_scores_to:
           - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
           - trash_id: d1498e7d189fbe6c7110ceaabb7473e6 # WEB-2160p
+      - # Custom: config/custom-formats/sonarr
+        trash_ids:
+          - d7740b830bd5f820d17773311cc9e8aa # Remux Tier 00
+          - 58cc0a1a77a01487764fc31af077db13 # Remux (not Tier 00)
+        assign_scores_to:
+          - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
 
 radarr:
   radarr:

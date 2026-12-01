@@ -29,9 +29,15 @@ spec:
       - name: radarr-custom-formats
         configMap:
           name: recyclarr-radarr-custom-formats
+      - name: sonarr-custom-formats
+        configMap:
+          name: recyclarr-sonarr-custom-formats
     extraVolumeMounts:
       - name: radarr-custom-formats
         mountPath: /config/custom-formats/radarr
+        readOnly: true
+      - name: sonarr-custom-formats
+        mountPath: /config/custom-formats/sonarr
         readOnly: true
     persistence:
       state:

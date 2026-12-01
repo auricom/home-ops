@@ -16,6 +16,10 @@ configMapGenerator:
   - name: recyclarr-radarr-custom-formats
     files:
       - ./config/custom-formats/radarr/remux-tier-00.json
+  - name: recyclarr-sonarr-custom-formats
+    files:
+      - ./config/custom-formats/sonarr/remux-tier-00.json
+      - ./config/custom-formats/sonarr/remux-not-tier-00.json
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

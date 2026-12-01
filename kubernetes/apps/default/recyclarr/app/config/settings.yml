@@ -12,3 +12,7 @@ resource_providers:
     type: custom-formats
     service: radarr
     path: /config/custom-formats/radarr
+  - name: home-ops-sonarr
+    type: custom-formats
+    service: sonarr
+    path: /config/custom-formats/sonarr
