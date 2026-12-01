@@ -25,6 +25,14 @@ spec:
     envFrom:
       - secretRef:
           name: recyclarr-secret
+    extraVolumes:
+      - name: radarr-custom-formats
+        configMap:
+          name: recyclarr-radarr-custom-formats
+    extraVolumeMounts:
+      - name: radarr-custom-formats
+        mountPath: /config/custom-formats/radarr
+        readOnly: true
     persistence:
       state:
         storageClass: ceph-block

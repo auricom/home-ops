@@ -7,3 +7,8 @@ notifications:
     urls:
       - !env_var PUSHOVER_URL
   verbosity: normal
+resource_providers:
+  - name: home-ops-radarr
+    type: custom-formats
+    service: radarr
+    path: /config/custom-formats/radarr

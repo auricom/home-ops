@@ -82,8 +82,6 @@ radarr:
       - trash_id: c3933358ba2356bafc41524f81471069 # SQP-2 (2160p)
         reset_unmatched_scores:
           enabled: true
-          except:
-            - Remux Tier 00
 
     # Custom Formats: https://recyclarr.dev/wiki/yaml/config-reference/custom-formats/
     custom_formats:
@@ -99,6 +97,12 @@ radarr:
           # - 957d0f44b592285f26449575e8b1167e # Special Edition
           # - eecf3a857724171f968a66cb5719e152 # IMAX
           # - 9f6cbff8cfe4ebbc1bde14c7b7bec0de # IMAX Enhanced
+        assign_scores_to:
+          - name: SQP-2
+
+      # Custom: config/custom-formats/radarr
+      - trash_ids:
+          - 671a392158bb5b9ececb51a4127f431d # Remux Tier 00
         assign_scores_to:
           - name: SQP-2
 

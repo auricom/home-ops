@@ -13,6 +13,9 @@ configMapGenerator:
   - name: recyclarr-settings
     files:
       - settings.yml=./config/settings.yml
+  - name: recyclarr-radarr-custom-formats
+    files:
+      - ./config/custom-formats/radarr/remux-tier-00.json
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

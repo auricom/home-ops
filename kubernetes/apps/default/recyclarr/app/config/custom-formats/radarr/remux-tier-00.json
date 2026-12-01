@@ -1,0 +1,28 @@
+{
+  "trash_id": "671a392158bb5b9ececb51a4127f431d",
+  "trash_scores": {
+    "default": 2000
+  },
+  "name": "Remux Tier 00",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "Remux",
+      "implementation": "QualityModifierSpecification",
+      "negate": false,
+      "required": true,
+      "fields": {
+        "value": 5
+      }
+    },
+    {
+      "name": "Xpander",
+      "implementation": "ReleaseGroupSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": "^(Xpander)$"
+      }
+    }
+  ]
+}
