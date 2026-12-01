@@ -8,8 +8,6 @@ into the `[French MULTi.VO] HD Bluray + WEB` profile (original + French audio, E
 
 ## Family watch plan
 
-Kids born 15.12.2023: in year _Y_ they are _Y − 2024_ years old until 14 December, so each film is planned for the year they have the recommended age (`watch_year = 2024 + age`).
-
 | Year | Age | Films                                                                                                                                             |
 | ---- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2027 | 3   | Le Ballon rouge, Le Voyage dans la Lune, Mon voisin Totoro                                                                                        |
