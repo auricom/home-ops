@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/auricom/toolbox
-              tag: rolling@sha256:f2195434d3f1ea9775da4a7d5ba1bf8bd91949887ae4a12cc3c736faac42586c
+              tag: rolling@sha256:52276e151d4f0c2c434e8a8c4c41e6368726f0e4a352e9fbf4474ab7284f1bbc
             command:
               - /bin/bash
               - -c
