@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: ghcr.io/auricom/music-transcode
-              tag: rolling@sha256:9fe41d84bd7fe2d22c86699045c00d32468db8e3eb6c3569f3c9dea7f154b70d
+              tag: rolling@sha256:641fc75c08e65ca6b0145a70ecae8859a511324cee66815ded70298fdd6efe2d
             command:
               - /bin/bash
               - -c
