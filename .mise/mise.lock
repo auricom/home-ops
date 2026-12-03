@@ -629,6 +629,7 @@ url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/802813808"
 version = "2.22.1"
 backend = "pipx:ansible-core"
 specifiers = ["2.22.1"]
+uv = { path = "locks/pipx-ansible-core/2.22.1", digest = "sha256:d972607f6937f44b1263eb10a68bf3c6c13f2a81dd3102673b053b8dfad48045" }
 
 [[tools.shellcheck]]
 version = "0.11.0"

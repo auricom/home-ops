@@ -3,6 +3,7 @@ FLATE_PATH = "{{config_root}}/kubernetes/flux/cluster"
 KUBECONFIG = "{{config_root}}/kubernetes/kubeconfig"
 MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 TALOSCONFIG = "{{config_root}}/talosconfig"
+SOPS_AGE_KEY_FILE = "{{env.HOME}}/.config/sops/age/home-ops.txt"
 JUST_UNSTABLE = "1"
 
 [hooks]
