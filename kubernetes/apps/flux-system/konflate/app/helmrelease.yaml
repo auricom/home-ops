@@ -18,6 +18,7 @@ spec:
       mcp: true
       verifyImages: true
       maxDiffConcurrency: 2
+      renderConcurrency: "8"
     secret:
       existingSecret: konflate-webhook-token-secret
     httpRoute:
@@ -37,4 +38,4 @@ spec:
       requests:
         cpu: 50m
       limits:
-        memory: 1Gi
+        memory: 2Gi
