@@ -1,0 +1,110 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app zipline
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: zipline
+  values:
+    externalSecrets:
+      zipline:
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: onepassword-connect
+        target:
+          template:
+            data:
+              CORE_SECRET: "{{ .ZIPLINE_CORE_SECRET }}"
+              DATASOURCE_S3_ACCESS_KEY_ID: "{{ .ZIPLINE_S3_ACCESS_KEY }}"
+              DATASOURCE_S3_SECRET_ACCESS_KEY: "{{ .ZIPLINE_S3_SECRET_KEY }}"
+              DATABASE_URL: 'postgres://zipline:{{ .ZIPLINE_POSTGRES_PASS | urlquery | replace "+" "%20" }}@zipline-db-rw.default.svc.cluster.local.:5432/zipline'
+        dataFrom:
+          - extract:
+              key: zipline
+    defaultPodOptions:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    controllers:
+      zipline:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/diced/zipline
+              tag: 4.8.4@sha256:9fef0ad6ed0c176c737a8016abccf6f098d26f2f84f6931f39fcbb1d2004499d
+            env:
+              TZ: Europe/Paris
+              CORE_HOSTNAME: 0.0.0.0
+              CORE_PORT: &port 3000
+              CORE_DEFAULT_DOMAIN: zipline.xpander.ovh
+              CORE_RETURN_HTTPS_URLS: "true"
+              CORE_TRUST_PROXY: "true"
+              CORE_TEMP_DIRECTORY: /tmp/zipline
+              DATASOURCE_TYPE: s3
+              DATASOURCE_S3_ENDPOINT: http://192.168.30.10:30188
+              DATASOURCE_S3_REGION: garage
+              DATASOURCE_S3_BUCKET: zipline
+              DATASOURCE_S3_FORCE_PATH_STYLE: "true"
+              FEATURES_HEALTHCHECK: "true"
+              FEATURES_USER_REGISTRATION: "false"
+              FEATURES_VERSION_CHECKING: "false"
+              FILES_REMOVE_GPS_METADATA: "true"
+              ZIPLINE_NO_COLOR: "true"
+            envFrom:
+              - externalSecretRef:
+                  identifier: zipline
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/healthcheck
+                    port: *port
+                  timeoutSeconds: 5
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames: ["{{ .Release.Name }}.xpander.ovh"]
+        parentRefs:
+          - name: envoy-external
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
+            timeouts:
+              backendRequest: 3600s
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

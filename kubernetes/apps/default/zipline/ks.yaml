@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: zipline
+spec:
+  dependsOn:
+    - name: zipline-cnpg
+  interval: 1h
+  path: "./kubernetes/apps/default/zipline/app"
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: zipline
+    namespace: flux-system
+  targetNamespace: default
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: zipline-cnpg
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: database
+    - name: plugin-barman-cloud
+      namespace: database
+  interval: 1h
+  path: ./kubernetes/apps/default/zipline/cnpg
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: zipline
+    namespace: flux-system
+  targetNamespace: default
+  wait: false
