@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lms-community/lyrionmusicserver
-              tag: 9.2.0@sha256:a9aac995a0b7af7c0459796e1cf25a0d9a7847aaf3bfcb08b1cd5f6e58458e78
+              tag: 9.2.0@sha256:f60f8140307765282c9fe0ddc8fb50b71f532574517a84aa0dadd3d848feb798
             env:
               AUDIO_DIR: &claude-music /mnt/claude-musique
               PLAYLIST_DIR: &playlists /mnt/playlists
