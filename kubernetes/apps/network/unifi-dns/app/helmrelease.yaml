@@ -23,6 +23,10 @@ spec:
           #   value: *logLevel
           - name: UNIFI_HOST
             value: https://192.168.30.1
+          # Bound each UniFi API call so a stalled controller surfaces as a
+          # retryable network error instead of hanging until external-dns gives up
+          - name: UNIFI_REQUEST_TIMEOUT
+            value: 5s
           - name: UNIFI_API_KEY
             valueFrom:
               secretKeyRef:
@@ -42,6 +46,9 @@ spec:
           timeoutSeconds: 5
     extraArgs:
       provider-cache-time: 15m
+      # Webhook client timeout is read + write (10s default) = 40s, leaving room
+      # for the webhook's retries; a client timeout is fatal for external-dns
+      webhook-provider-read-timeout: 30s
     triggerLoopOnEvent: true
     policy: sync
     sources:
