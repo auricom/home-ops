@@ -15,4 +15,5 @@ resources:
   - ./envoy-gateway/ks.yaml
   - ./unifi-cert-upload/ks.yaml
   - ./unifi-dns/ks.yaml
+  - ./unifi-mcp/ks.yaml
   - ./crowdsec/ks.yaml

@@ -1,0 +1,103 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unifi-mcp
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: unifi-mcp
+  interval: 1h
+  values:
+    externalSecrets:
+      unifi-mcp:
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: onepassword-connect
+        target:
+          template:
+            data:
+              UNIFI_API_KEY: "{{ .UNIFI_MCP_API_KEY }}"
+              MCP_AUTH_TOKEN: "{{ .UNIFI_MCP_AUTH_TOKEN }}"
+        dataFrom:
+          - extract:
+              key: unifi
+    controllers:
+      unifi-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/enuno/unifi-mcp-server
+              tag: 0.13.0@sha256:24affcd38a04fb0b36990037e6d9346a1be6d3b813b7a883b0dab847b66feae0
+            env:
+              MCP_SERVER_HOST: 0.0.0.0
+              MCP_SERVER_PORT: &port 3000
+              MCP_SERVER_TRANSPORT: streamable_http
+              UNIFI_API_TYPE: local
+              UNIFI_AUDIT_LOG_PATH: /tmp/audit.log
+              UNIFI_BACKUP_DOWNLOAD_DIR: /tmp
+              UNIFI_LOCAL_HOST: 192.168.30.1
+              UNIFI_LOCAL_VERIFY_SSL: false
+              UNIFI_PACKET_CAPTURE_DOWNLOAD_DIR: /tmp
+              UNIFI_READ_ONLY: true
+            envFrom:
+              - externalSecretRef:
+                  identifier: unifi-mcp
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness: *probes
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - "{{ .Release.Name }}.xpander.ovh"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
