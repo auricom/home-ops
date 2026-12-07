@@ -161,7 +161,11 @@ spec:
       kind: Gateway
   tcpKeepalive: {}
   tls:
-    minVersion: "1.2"
+    minVersion: "1.3"
+    ecdhCurves:
+      - X25519MLKEM768
+      - X25519
+      - P-256
     alpnProtocols:
       - h2
       - http/1.1
