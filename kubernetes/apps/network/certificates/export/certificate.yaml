@@ -13,7 +13,7 @@ spec:
     name: letsencrypt-production
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
     rotationPolicy: Always
   secretName: xpander-ovh-tls
   usages:
