@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/salvoxia/immich-folder-album-creator
-              tag: 2.0.3@sha256:0bcb08e37a5de9bf2a2d7c1b1b6898351cd4a244306983e1d8126777dc34e789
+              tag: 2.1.0@sha256:94516f1ad47d1b66b0bf2b996742fa12d13d5c03b67b4aa7abacb9ff195d7c0b
             env:
               ALBUM_NAME_POST_REGEX1: "'(\\d+_)+'"
               ALBUM_NAME_POST_REGEX2: "'_' ' '"
