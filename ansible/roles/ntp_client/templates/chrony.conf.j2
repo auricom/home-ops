@@ -16,4 +16,8 @@ rtcsync
 
 leapsectz right/UTC
 
+{% for subnet in ntp_client_allow %}
+allow {{ subnet }}
+{% endfor %}
+
 logdir /var/log/chrony

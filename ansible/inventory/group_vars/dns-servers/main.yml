@@ -2,6 +2,8 @@
 adguard_web_port: 8083
 keepalived_router_id: 53
 
+ntp_client_allow: "{{ adguard_config.dns.allowed_clients }}"
+
 adguard_domain_upstreams:
   - domain: "{{ internal_domain }}"
     server: 192.168.16.1

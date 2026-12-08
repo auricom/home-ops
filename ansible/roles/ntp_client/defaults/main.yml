@@ -2,10 +2,17 @@
 ntp_client_servers:
   - host: time.cloudflare.com
     options: [iburst, nts]
+  - host: ke.sectime.org
+    options: [iburst, nts]
+  - host: paris.time.system76.com
+    options: [iburst, nts]
 
 ntp_client_makestep: "1.0 3"
 ntp_client_nocerttimecheck: 0
 ntp_client_timezone: Europe/Paris
+
+# Subnets allowed to query this host as an NTP server; empty keeps it client-only.
+ntp_client_allow: []
 
 # Debian/DietPi ship chrony's service as "chrony" with config under /etc/chrony/;
 # Arch Linux (PiKVM) ships it as "chronyd" with a single /etc/chrony.conf.
