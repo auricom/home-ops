@@ -122,6 +122,7 @@ adguard_config:
   user_rules:
     - "||xpander.ovh^$dnstype=HTTPS,dnsrewrite=NOERROR;;"
     - "||xpander.ovh^$dnstype=AAAA,dnsrewrite=NOERROR;;"
+    - "||feisar.ovh^$dnstype=AAAA,dnsrewrite=NOERROR;;"
   dhcp:
     enabled: false
     interface_name: ""
