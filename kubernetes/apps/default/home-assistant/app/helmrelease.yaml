@@ -65,7 +65,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/home-assistant
-              tag: 2026.12.0@sha256:e637c3bf473647e851fbd6e59bb8600e80db2ebf09cc00769f5f789fa093020b
+              tag: 2026.12.2@sha256:5eeac1a1a11e751d20d436400ecd34d7fd50f5e63db244129ae8501171276aa4
             env:
               HASS_HTTP_TRUSTED_PROXY_1: 192.168.16.0/21
               HASS_HTTP_TRUSTED_PROXY_2: 10.42.0.0/16
