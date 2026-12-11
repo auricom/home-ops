@@ -32,5 +32,6 @@ spec:
               HOST: storage-remote.feisar.ovh
     persistence:
       nfs:
+        type: nfs
         server: 10.10.0.2
         path: /mnt/vol1/apps/homelab_backups/truenas/storage-remote.feisar.ovh
