@@ -1,0 +1,27 @@
+# {{ ansible_managed }}
+global_defs {
+    enable_script_security
+    script_user keepalived_script
+}
+
+vrrp_script chk_dns {
+    script "{{ keepalived_check_script }}"
+    interval 3
+    timeout 2
+    fall 2
+    rise 2
+}
+
+vrrp_instance DNS {
+    state BACKUP
+    interface {{ keepalived_interface }}
+    virtual_router_id {{ keepalived_router_id }}
+    priority {{ keepalived_priority_master if inventory_hostname == groups['dns-servers'] | first else keepalived_priority }}
+    advert_int 1
+    virtual_ipaddress {
+        {{ keepalived_vip }}/{{ keepalived_vip_prefix }}
+    }
+    track_script {
+        chk_dns
+    }
+}

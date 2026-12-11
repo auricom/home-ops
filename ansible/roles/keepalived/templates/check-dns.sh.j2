@@ -1,0 +1,7 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Exit 0 only when AdGuard answers a local rewrite.
+# Query the LAN address, not 127.0.0.1: AdGuard's allowed_clients excludes
+# loopback and silently drops those queries.
+out=$(dig +time=1 +tries=1 +short {{ keepalived_probe_name }} A @{{ ansible_facts.default_ipv4.address }}) || exit 1
+[ -n "$out" ]

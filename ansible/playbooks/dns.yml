@@ -8,4 +8,5 @@
     - { role: ntp_client, tags: [ntp_client] }
     - { role: unbound, tags: [unbound] }
     - { role: adguard, tags: [adguard] }
+    - { role: keepalived, tags: [keepalived] }
     - { role: adguard_exporter, tags: [adguard_exporter] }

@@ -1,0 +1,16 @@
+---
+# Floating DNS address shared by the dns-servers group. Must be a free address
+# in the same subnet as the hosts, outside any DHCP range.
+keepalived_vip: 192.168.40.10
+keepalived_vip_prefix: 24
+keepalived_interface: "{{ ansible_facts.default_ipv4.interface }}"
+keepalived_router_id: 53
+
+# The highest priority holds the VIP while healthy.
+keepalived_priority: 100
+keepalived_priority_master: 150
+
+# Resolved by AdGuard itself (a rewrite), so the check does not depend on
+# internet connectivity or upstream resolvers.
+keepalived_probe_name: k8s.internal
+keepalived_check_script: /usr/local/bin/keepalived-check-dns.sh
