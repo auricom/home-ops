@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: homelab-nas-backup
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: homelab-nas-backup
+  valuesFrom:
+    - kind: ConfigMap
+      name: homelab-nas-backup-values
+  values:
+    externalSecrets:
+      backup:
+        data:
+          - secretKey: API_KEY
+            remoteRef:
+              key: truenas
+              property: STORAGE_TRUENAS_API_KEY
+          - secretKey: HEALTHCHECKS_ID
+            remoteRef:
+              key: truenas
+              property: STORAGE_HEALTHCHECKS_ID
+    controllers:
+      storage:
+        containers:
+          app:
+            env:
+              HOST: storage.feisar.ovh
+    persistence:
+      nfs:
+        server: 192.168.30.10
+        path: /mnt/vol1/apps/homelab_backups/truenas/storage.feisar.ovh
