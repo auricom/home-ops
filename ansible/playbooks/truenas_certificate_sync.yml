@@ -1,0 +1,6 @@
+---
+- hosts: storage
+  become: true
+  gather_facts: false
+  roles:
+    - role: truenas_certificate_sync

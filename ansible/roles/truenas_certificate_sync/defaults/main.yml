@@ -1,0 +1,4 @@
+---
+truenas_certificate_sync_dir: /mnt/vol1/scripts/certificate-sync
+truenas_certificate_sync_host: "{{ hostvars['storage-remote'].ansible_host }}"
+truenas_certificate_sync_api_key: "{{ lookup('ansible.builtin.pipe', 'op read op://kubernetes/truenas/STORAGE_REMOTE_TRUENAS_API_KEY') }}"
