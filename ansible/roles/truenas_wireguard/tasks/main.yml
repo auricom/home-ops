@@ -1,0 +1,20 @@
+---
+- name: Install WireGuard configuration from 1Password
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.pipe', 'op read op://kubernetes/truenas-storage-remote-wireguard/notesPlain') }}\n"
+    dest: /home/truenas_admin/wg0.conf
+    owner: root
+    group: root
+    mode: "0600"
+    validate: /usr/bin/grep -Eq '^PrivateKey[[:space:]]*=[[:space:]]*[A-Za-z0-9+/]{43}=[[:space:]]*$' %s
+  no_log: true
+  diff: false
+
+- name: Install WireGuard Post Init script
+  ansible.builtin.copy:
+    src: wg-up.sh
+    dest: /home/truenas_admin/wg-up.sh
+    owner: root
+    group: root
+    mode: "0700"
+    validate: /bin/bash -n %s

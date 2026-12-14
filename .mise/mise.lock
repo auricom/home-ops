@@ -2,39 +2,6 @@
 
 lockfile_version = 3
 
-[[tools.1password-cli]]
-version = "2.35.0"
-backend = "vfox:1password-cli"
-specifiers = ["2.35.0"]
-
-[tools.1password-cli."platforms.linux-arm64"]
-checksum = "sha256:28153b3e1b379cc117a2b8478fc29c73e4a391d0a9b7876c360d305e98390a78"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.35.0/op_linux_arm64_v2.35.0.zip"
-
-[tools.1password-cli."platforms.linux-arm64-musl"]
-checksum = "sha256:28153b3e1b379cc117a2b8478fc29c73e4a391d0a9b7876c360d305e98390a78"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.35.0/op_linux_arm64_v2.35.0.zip"
-
-[tools.1password-cli."platforms.linux-x64"]
-checksum = "sha256:4457ade59850b852c64c77164235b34dd0b984ef7826eb0ccd32f1fd78a2ceb7"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.35.0/op_linux_amd64_v2.35.0.zip"
-
-[tools.1password-cli."platforms.linux-x64-musl"]
-checksum = "sha256:4457ade59850b852c64c77164235b34dd0b984ef7826eb0ccd32f1fd78a2ceb7"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.35.0/op_linux_amd64_v2.35.0.zip"
-
-[tools.1password-cli."platforms.macos-arm64"]
-checksum = "sha256:6dcb9528c1ace2f18f7808418afe5dd58ed1376038aa4f907af7e0462582712b"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.35.0/op_darwin_arm64_v2.35.0.zip"
-
-[tools.1password-cli."platforms.macos-x64"]
-checksum = "sha256:174ed82e76002a0589aed0996fe068d8cdee9997e6b9b3acee409cdc4862cd3e"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.35.0/op_darwin_amd64_v2.35.0.zip"
-
-[tools.1password-cli."platforms.windows-x64"]
-checksum = "sha256:f99f974f38c114c341fa589e4f4cc5e7b13fa1bf19a302283e438360636a796b"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.35.0/op_windows_amd64_v2.35.0.zip"
-
 [[tools.actionlint]]
 version = "1.7.12"
 backend = "aqua:rhysd/actionlint"

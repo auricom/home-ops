@@ -8,7 +8,8 @@ from truenas_api_client import Client
 
 def webui_cert(client):
     selected = client.call("system.general.config")["ui_certificate"]
-    return client.call("certificate.get_instance", selected["id"])
+    cert_id = selected["id"] if isinstance(selected, dict) else selected
+    return client.call("certificate.get_instance", cert_id)
 
 
 def sync(target, source):
@@ -41,7 +42,12 @@ if __name__ == "__main__":
     key_file = Path(__file__).with_name("api-key")
     with Client() as local:
         source = webui_cert(local)
-    with Client(uri=f"wss://{host}/api/current", verify_ssl=True) as remote:
+    fingerprint = os.environ.get("TARGET_SHA256", "").strip().replace(":", "").lower()
+    with Client(uri=f"wss://{host}/api/current", verify_ssl=not fingerprint) as remote:
+        if fingerprint:
+            peer = remote._ws.socket.getpeercert(binary_form=True)
+            if hashlib.sha256(peer).hexdigest() != fingerprint:
+                raise RuntimeError(f"Unexpected TLS certificate for {host}")
         if not remote.call("auth.login_with_api_key", key_file.read_text().strip()):
             raise RuntimeError(f"Authentication failed for {host}")
         sync(remote, source)
