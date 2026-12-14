@@ -1,0 +1,53 @@
+#!/usr/bin/python3
+import hashlib
+import os
+from pathlib import Path
+
+from truenas_api_client import Client
+
+
+def webui_cert(client):
+    selected = client.call("system.general.config")["ui_certificate"]
+    cert_id = selected["id"] if isinstance(selected, dict) else selected
+    return client.call("certificate.get_instance", cert_id)
+
+
+def sync(target, source):
+    chain = source["certificate"].strip()
+    if webui_cert(target)["certificate"].strip() == chain:
+        print("WebUI certificate already current")
+        return
+    if not chain or "PRIVATE KEY-----" not in (source["privatekey"] or ""):
+        raise ValueError("Missing WebUI certificate or private key")
+
+    name = "storage_" + hashlib.sha256(chain.encode()).hexdigest()[:20]
+    matches = target.call("certificate.query", [["name", "=", name]])
+    if matches:
+        cert = matches[0]
+        if cert["certificate"].strip() != chain:
+            raise ValueError("Certificate name already in use")
+    else:
+        cert = target.call("certificate.create", {
+            "create_type": "CERTIFICATE_CREATE_IMPORTED",
+            "name": name,
+            "certificate": source["certificate"],
+            "privatekey": source["privatekey"],
+        }, job=True)
+    target.call("system.general.update", {"ui_certificate": cert["id"], "ui_restart_delay": 3})
+    print("Remote WebUI certificate installed, restart scheduled")
+
+
+if __name__ == "__main__":
+    host = os.environ.get("TARGET_HOST", {{ truenas_certificate_sync_host | to_json }})
+    key_file = Path(__file__).with_name("api-key")
+    with Client() as local:
+        source = webui_cert(local)
+    fingerprint = os.environ.get("TARGET_SHA256", "").strip().replace(":", "").lower()
+    with Client(uri=f"wss://{host}/api/current", verify_ssl=not fingerprint) as remote:
+        if fingerprint:
+            peer = remote._ws.socket.getpeercert(binary_form=True)
+            if hashlib.sha256(peer).hexdigest() != fingerprint:
+                raise RuntimeError(f"Unexpected TLS certificate for {host}")
+        if not remote.call("auth.login_with_api_key", key_file.read_text().strip()):
+            raise RuntimeError(f"Authentication failed for {host}")
+        sync(remote, source)

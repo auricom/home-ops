@@ -1,0 +1,25 @@
+---
+- name: Create certificate sync directory
+  ansible.builtin.file:
+    path: "{{ truenas_certificate_sync_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install remote TrueNAS API key
+  ansible.builtin.copy:
+    content: "{{ truenas_certificate_sync_api_key }}"
+    dest: "{{ truenas_certificate_sync_dir }}/api-key"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install WebUI certificate sync script
+  ansible.builtin.template:
+    src: sync.py.j2
+    dest: "{{ truenas_certificate_sync_dir }}/sync.py"
+    owner: root
+    group: root
+    mode: "0700"

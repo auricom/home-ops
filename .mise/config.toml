@@ -10,7 +10,6 @@ JUST_UNSTABLE = "1"
 postinstall = "lefthook install"
 
 [tools]
-"1password-cli" = "2.35.0"
 actionlint = "1.7.12"
 flux2 = "2.10.1"
 go = "1.27.4"
