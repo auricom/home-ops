@@ -17,8 +17,8 @@ spec:
       publicUrl: https://{{ .Release.Name }}.xpander.ovh
       mcp: true
       verifyImages: true
-      maxDiffConcurrency: 2
-      renderConcurrency: "8"
+      maxDiffConcurrency: 1
+      renderConcurrency: "4"
     secret:
       existingSecret: konflate-webhook-token-secret
     httpRoute:
