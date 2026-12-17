@@ -39,7 +39,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/bazarr-plus
-              tag: 2.7.2@sha256:9f0c232e24041f08c97406dd23fa48691dc2ae510b75233867f28ea61fc5f835
+              tag: 2.8.2@sha256:71b6782c4c61bab4bde166d14ad2c8abefdb80f818f124a4de862ea0d67e9fa1
             env:
               BAZARR__PORT: &port 8080
             envFrom:
