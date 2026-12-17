@@ -39,7 +39,7 @@ spec:
           app:
             image:
               repository: ghcr.io/hollanbm/renamarr
-              tag: 5.0.0@sha256:ed237567c3a60ec7ae6a7ccb639558a9e29a5491fcf47cc4688fac3d73df331e
+              tag: 5.1.0@sha256:b940fa78f476c8421fa2d5cd122b3bf18ed0d9248a3a0c20e69fd0514f4537a2
             envFrom:
               - externalSecretRef:
                   identifier: renamarr
