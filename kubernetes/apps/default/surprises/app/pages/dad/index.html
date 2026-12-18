@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1030">
+<meta name="robots" content="noindex, nofollow">
+<title>Une soirée sous les étoiles ✨</title>
+<style>
+  :root { --gold: #ffd877; --ink: #e9ecff; --card: rgba(255,255,255,.07); --line: rgba(255,255,255,.18); }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; color: var(--ink); overflow-x: hidden;
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    background: radial-gradient(ellipse at 50% 120%, #3b2a6b 0%, #141a47 40%, #070a22 100%) fixed;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 24px 20px 64px; }
+  section { margin-bottom: 40px; }
+  h1 { font-size: 2.2rem; line-height: 1.15; text-align: center; }
+  h2 { font-size: 1.4rem; text-align: center; margin-bottom: 14px; }
+  p { line-height: 1.55; font-size: 1.05rem; }
+  .center { text-align: center; } .small { font-size: .9rem; opacity: .75; }
+  .gold { color: var(--gold); font-style: italic; }
+
+  #intro { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+  #intro.gone { display: none; }
+  .gift { font-size: 7rem; background: none; border: 0; cursor: pointer; animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 0 24px rgba(255,216,119,.55)); }
+  @keyframes bob { 50% { transform: translateY(-14px) rotate(6deg); } }
+  .hint { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  #content { display: none; } #content.show { display: block; }
+  #content section { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s ease; }
+  #content section.in { opacity: 1; transform: none; }
+
+  .scope { font-size: 6rem; text-align: center; margin-top: 18px; filter: drop-shadow(0 0 22px rgba(255,216,119,.5)); animation: bob 5s ease-in-out infinite; }
+
+  .card { background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(6px); border-radius: 22px; padding: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .count { display: flex; justify-content: center; gap: 12px; margin-top: 8px; }
+  .count div { min-width: 70px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 14px; text-align: center; }
+  .count b { display: block; font-size: 1.9rem; color: var(--gold); }
+  .count span { font-size: .75rem; opacity: .75; text-transform: uppercase; letter-spacing: .08em; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .chip { font: inherit; font-size: 1rem; padding: 10px 14px; border-radius: 99px; cursor: pointer; color: var(--ink);
+    background: rgba(255,255,255,.08); border: 1.5px solid var(--line); transition: transform .15s, background .15s, border-color .15s; user-select: none; }
+  .chip:active { transform: scale(.94); }
+  .chip.on { background: rgba(255,216,119,.2); border-color: var(--gold); color: var(--gold); }
+  .fact { min-height: 3.4em; margin-top: 16px; text-align: center; font-size: .98rem; font-style: italic; opacity: .9; }
+
+  .btn { display: block; width: 100%; margin-top: 20px; padding: 16px; border: 0; border-radius: 16px; font: inherit; font-size: 1.15rem; font-weight: bold;
+    color: #1b1440; cursor: pointer; background: linear-gradient(135deg, #ffe9a8, #f2b84b); box-shadow: 0 8px 22px rgba(242,184,75,.35); transition: transform .15s; }
+  .btn:active { transform: scale(.97); }
+
+  #voucher { display: none; } #voucher.show { display: block; animation: pop .6s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+  .ticket { text-align: center; padding: 24px 20px; border-radius: 18px; border: 3px dashed var(--gold); background: rgba(12,16,50,.75); }
+  .ticket h3 { font-size: 1.5rem; margin-bottom: 8px; color: var(--gold); }
+  .ticket ul { list-style: none; padding: 0; margin: 12px 0; line-height: 1.9; }
+  .stamp { display: inline-block; transform: rotate(-6deg); margin-top: 10px; padding: 4px 14px; border: 3px solid var(--gold); color: var(--gold); border-radius: 8px; font-weight: bold; letter-spacing: .12em; text-transform: uppercase; }
+
+  footer { text-align: center; font-size: .9rem; opacity: .7; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition: none !important; } }
+  .when { text-align:center; font-size:1.25rem; color:var(--gold); font-style:italic; margin:14px 0 4px; }
+  .facts { list-style:none; padding:0; display:grid; gap:12px; }
+  .facts li { padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.05); line-height:1.45; font-size:.98rem; }
+  .facts b { color:var(--gold); }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<!-- ========== À modifier ========== -->
+<script>
+  const PLACE = "Observatoire de Rouen";
+  const WHEN = "2027-04-03T21:30";                 // AAAA-MM-JJTHH:MM
+  const WHEN_LABEL = "Samedi 3 avril 2027 à 21h30";
+  const FROM = "Votre fils";
+  const INFO = "";   // ex : adresse / point de rendez-vous / numéro à joindre (vide = masqué)
+</script>
+<!-- ================================ -->
+
+<main>
+  <section id="intro">
+    <button class="gift" id="open" aria-label="Ouvrir votre surprise">🎁</button>
+    <h1>Papa, <br>j'ai une surprise pour toi</h1>
+    <p class="hint small">Touche le cadeau pour l'ouvrir</p>
+  </section>
+
+  <div id="content">
+    <section>
+      <h1>Une soirée<br><span class="gold">sous les étoiles</span> ✨</h1>
+      <div class="scope">🔭</div>
+    </section>
+
+    <section class="card">
+      <h2>Votre cadeau 🌙</h2>
+      <p class="center">
+        Je t'offre une soirée d'observation du ciel à l'<b id="place"></b> :
+        une nuit entière pour regarder les étoiles au télescope.
+      </p>
+      <p class="when" id="wl"></p>
+      <p class="center small" id="info" style="margin-top:10px"></p>
+    </section>
+
+    <section class="card" id="cd" style="display:none">
+      <h2>Plus que… ⏳</h2>
+      <div class="count">
+        <div><b id="cj">0</b><span>jours</span></div>
+        <div><b id="ch">0</b><span>heures</span></div>
+        <div><b id="cm">0</b><span>min</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Le ciel de printemps 🌌</h2>
+      <p class="center small" style="margin-bottom:14px">Selon la météo et le programme de la soirée, voilà ce que vous pourrez peut-être chercher :</p>
+      <ul class="facts">
+        <li>🐻 <b>La Grande Ourse</b> : haute dans le ciel au printemps. Suivez les deux étoiles du bord du « chariot » pour retrouver l'étoile Polaire.</li>
+        <li>🦁 <b>Le Lion</b> : sa grande silhouette en point d'interrogation domine le ciel de printemps.</li>
+        <li>🏹 <b>Orion</b> : la constellation de l'hiver, qui se couche à l'ouest en début de soirée, ses derniers jours de visibilité.</li>
+        <li>🌌 <b>Les galaxies</b> : au télescope, ce sont des îles d'étoiles à des millions d'années-lumière. Leur lumière est partie bien avant nous.</li>
+        <li>🌠 <b>Une étoile filante ?</b> Avec de la chance, ce sera pour un vœu.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>À ne pas oublier 🧣</h2>
+      <p class="center small" style="margin-bottom:14px">Touchez pour cocher.</p>
+      <div class="chips" id="bag"></div>
+    </section>
+    <footer></footer>
+  </div>
+</main>
+
+<script>
+  const $ = s => document.querySelector(s);
+  $("#place").textContent = PLACE; $("#wl").textContent = "🗓️ " + WHEN_LABEL;
+  if (INFO) $("#info").textContent = INFO;
+
+  ["🧥 Vêtements chauds", "🧤 Gants & bonnet", "☕ Thermos de thé ou café", "🧣 Une écharpe", "📸 Téléphone chargé", "🔦 Lampe rouge (si vous en avez)"]
+    .forEach(t => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = t;
+      b.onclick = () => b.classList.toggle("on");
+      $("#bag").append(b);
+    });
+
+  const t = new Date(WHEN).getTime();
+  if (t > Date.now()) {
+    $("#cd").style.display = "block";
+    const tick = () => {
+      const d = Math.max(0, t - Date.now());
+      $("#cj").textContent = Math.floor(d / 864e5);
+      $("#ch").textContent = Math.floor(d % 864e5 / 36e5);
+      $("#cm").textContent = Math.floor(d % 36e5 / 6e4);
+    };
+    tick(); setInterval(tick, 30000);
+  }
+
+  const cv = $("#sky"), cx = cv.getContext("2d");
+  let stars = [], shoot = null;
+  function resize() {
+    cv.width = innerWidth; cv.height = innerHeight;
+    stars = Array.from({ length: Math.round(innerWidth * innerHeight / 3500) }, () => ({
+      x: Math.random() * cv.width, y: Math.random() * cv.height,
+      r: Math.random() * 1.4 + .3, p: Math.random() * 6.28, s: .5 + Math.random() * 1.5
+    }));
+  }
+  addEventListener("resize", resize); resize();
+  function frame(ts) {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    for (const s of stars) {
+      cx.globalAlpha = .45 + .55 * Math.abs(Math.sin(ts / 1000 * s.s + s.p));
+      cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.283); cx.fill();
+    }
+    if (!shoot && Math.random() < .004) shoot = { x: Math.random() * cv.width * .8, y: Math.random() * cv.height * .4, l: 0 };
+    if (shoot) {
+      shoot.l += 14; const dx = shoot.l, dy = shoot.l * .5;
+      const g = cx.createLinearGradient(shoot.x + dx, shoot.y + dy, shoot.x + dx - 90, shoot.y + dy - 45);
+      g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 2; cx.beginPath();
+      cx.moveTo(shoot.x + dx, shoot.y + dy); cx.lineTo(shoot.x + dx - 90, shoot.y + dy - 45); cx.stroke();
+      if (shoot.l > 500) shoot = null;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  $("#open").onclick = () => {
+    shoot = { x: innerWidth * .1, y: innerHeight * .1, l: 0 };
+    $("#intro").classList.add("gone"); $("#content").classList.add("show"); scrollTo(0, 0);
+    document.querySelectorAll("#content > section").forEach((s, i) => setTimeout(() => s.classList.add("in"), 150 + i * 450));
+  };
+</script>
+</body>
+</html>

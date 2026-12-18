@@ -56,6 +56,7 @@ resources:
   - ./sonarr/ks.yaml
   - ./spoolman/ks.yaml
   - ./smtp-relay/ks.yaml
+  - ./surprises/ks.yaml
   - ./tandoor/ks.yaml
   - ./vaultwarden/ks.yaml
   - ./vikunja/ks.yaml

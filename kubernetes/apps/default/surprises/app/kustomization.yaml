@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.config.k8s.io/kustomization_v1beta1.json
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: default
+resources:
+  - ./helmrelease.yaml
+  - ./ocirepository.yaml
+configMapGenerator:
+  - name: surprises-wife
+    files:
+      - index.html=./pages/wife/index.html
+  - name: surprises-dad
+    files:
+      - index.html=./pages/dad/index.html
+generatorOptions:
+  disableNameSuffixHash: true
