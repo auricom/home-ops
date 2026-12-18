@@ -391,37 +391,37 @@ url = "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64
 url_api = "https://api.github.com/repos/casey/just/releases/assets/643131303"
 
 [[tools.kubectl]]
-version = "1.37.4"
+version = "1.38.0"
 backend = "aqua:kubernetes/kubernetes/kubectl"
-specifiers = ["1.37.4"]
+specifiers = ["1.38.0"]
 
 [tools.kubectl."platforms.linux-arm64"]
-checksum = "sha256:266da77a984d697e61062c7e37ddfee81b95804913ea7e564a9188a04784d871"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/arm64/kubectl"
+checksum = "sha256:221b7e17e75568a6b65f8c73e8c2db5392784c0083328b83e9c80e603817eee0"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/arm64/kubectl"
 
 [tools.kubectl."platforms.linux-arm64-musl"]
-checksum = "sha256:266da77a984d697e61062c7e37ddfee81b95804913ea7e564a9188a04784d871"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/arm64/kubectl"
+checksum = "sha256:221b7e17e75568a6b65f8c73e8c2db5392784c0083328b83e9c80e603817eee0"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/arm64/kubectl"
 
 [tools.kubectl."platforms.linux-x64"]
-checksum = "sha256:dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/amd64/kubectl"
+checksum = "sha256:1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/amd64/kubectl"
 
 [tools.kubectl."platforms.linux-x64-musl"]
-checksum = "sha256:dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/amd64/kubectl"
+checksum = "sha256:1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/amd64/kubectl"
 
 [tools.kubectl."platforms.macos-arm64"]
-checksum = "sha256:8d1fa50cc2f7d4bce004a0fd91c3e4d25cb4f8af4ba72c0ca2f6087c594b4e70"
-url = "https://dl.k8s.io/v1.37.4/bin/darwin/arm64/kubectl"
+checksum = "sha256:6a684d35df8804a63611144380b918cbcc0874a316f0c41917fbb1c167b2b978"
+url = "https://dl.k8s.io/v1.38.0/bin/darwin/arm64/kubectl"
 
 [tools.kubectl."platforms.macos-x64"]
-checksum = "sha256:c05ca5243893c412800aae8f5fbec76408775bc4df5bff20c0d174cc8a51f410"
-url = "https://dl.k8s.io/v1.37.4/bin/darwin/amd64/kubectl"
+checksum = "sha256:6794699814a5bb1f461b8ce06b6c4edde128273810d683032be8a2a752496f68"
+url = "https://dl.k8s.io/v1.38.0/bin/darwin/amd64/kubectl"
 
 [tools.kubectl."platforms.windows-x64"]
-checksum = "sha256:f167b827e2592ab050128d6d73c6d369fad6e6092b89c27ef1c48b923688acee"
-url = "https://dl.k8s.io/v1.37.4/bin/windows/amd64/kubectl.exe"
+checksum = "sha256:c3e0e4e867cb37aa0e84cb40d7a371701381d9d456798d5fa723dc3b440fbd63"
+url = "https://dl.k8s.io/v1.38.0/bin/windows/amd64/kubectl.exe"
 
 [[tools.kustomize]]
 version = "5.8.3"
@@ -511,37 +511,38 @@ url_api = "https://api.github.com/repos/evilmartians/lefthook/releases/assets/87
 provenance = "github-attestations"
 
 [[tools.node]]
-version = "26.15.0"
+version = "26.15.1"
 backend = "core:node"
-specifiers = ["26.15.0"]
+specifiers = ["26.15.1"]
 
 [tools.node."platforms.linux-arm64"]
-checksum = "sha256:7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.gz"
+checksum = "sha256:445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz"
 
 [tools.node."platforms.linux-arm64-musl"]
-checksum = "sha256:0627d69272f0f6a5e039ab6181886a58fb61c2a4f01f7988c04393551133008c"
-url = "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-arm64-musl.tar.gz"
+checksum = "sha256:27d40f7d5b93efedd7af56fc00ee1e4646ff0a33f6593d627c1c3b1ea6bfd28f"
+url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64-musl.tar.gz"
 
 [tools.node."platforms.linux-x64"]
-checksum = "sha256:a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz"
+checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
 
 [tools.node."platforms.linux-x64-musl"]
-checksum = "sha256:533401eda25d4f517d668d1f93bc586eca1e120ca9d68f966518fd4268cfa352"
-url = "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz"
+checksum = "sha256:3808a6e303b9b02b02e559560489b21ea4e893defa0fbe2e99340ca551b928aa"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1.tar.gz"
+install = "source"
 
 [tools.node."platforms.macos-arm64"]
-checksum = "sha256:6de622de10ad1bd66a25d6d5d9cef09aafc9b9985a79e83dfa0d52f0c93be406"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-darwin-arm64.tar.gz"
+checksum = "sha256:61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
 
 [tools.node."platforms.macos-x64"]
-checksum = "sha256:4cb7bb2d4757f21159359588d340a77df31c6055af4948e0891de910474f7f06"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-darwin-x64.tar.gz"
+checksum = "sha256:e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61a32"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz"
 
 [tools.node."platforms.windows-x64"]
-checksum = "sha256:879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip"
+checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools.oxfmt]]
 version = "0.75.0"
@@ -550,46 +551,46 @@ backend = "npm:oxfmt"
 specifiers = ["0.75.0"]
 
 [[tools.pipx]]
-version = "1.21.5"
+version = "1.21.8"
 backend = "aqua:pypa/pipx"
-specifiers = ["1.21.5"]
+specifiers = ["1.21.8"]
 unsupported_platforms = ["windows-x64"]
 
 [tools.pipx."platforms.linux-arm64"]
-checksum = "sha256:e9e7b6e179824caac1cc97210d357f1d65a4bb697d0c1d934bda3d0a418a1655"
+checksum = "sha256:afaade148c3be3c8c5f031e2ad5421c0172325ec478d03dd8ffa0d6742f0f7fe"
 checksum_source = "mise-versions"
-url = "https://github.com/pypa/pipx/releases/download/1.21.5/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/882455222"
+url = "https://github.com/pypa/pipx/releases/download/1.21.8/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/898460560"
 
 [tools.pipx."platforms.linux-arm64-musl"]
-checksum = "sha256:e9e7b6e179824caac1cc97210d357f1d65a4bb697d0c1d934bda3d0a418a1655"
+checksum = "sha256:afaade148c3be3c8c5f031e2ad5421c0172325ec478d03dd8ffa0d6742f0f7fe"
 checksum_source = "mise-versions"
-url = "https://github.com/pypa/pipx/releases/download/1.21.5/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/882455222"
+url = "https://github.com/pypa/pipx/releases/download/1.21.8/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/898460560"
 
 [tools.pipx."platforms.linux-x64"]
-checksum = "sha256:e9e7b6e179824caac1cc97210d357f1d65a4bb697d0c1d934bda3d0a418a1655"
+checksum = "sha256:afaade148c3be3c8c5f031e2ad5421c0172325ec478d03dd8ffa0d6742f0f7fe"
 checksum_source = "mise-versions"
-url = "https://github.com/pypa/pipx/releases/download/1.21.5/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/882455222"
+url = "https://github.com/pypa/pipx/releases/download/1.21.8/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/898460560"
 
 [tools.pipx."platforms.linux-x64-musl"]
-checksum = "sha256:e9e7b6e179824caac1cc97210d357f1d65a4bb697d0c1d934bda3d0a418a1655"
+checksum = "sha256:afaade148c3be3c8c5f031e2ad5421c0172325ec478d03dd8ffa0d6742f0f7fe"
 checksum_source = "mise-versions"
-url = "https://github.com/pypa/pipx/releases/download/1.21.5/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/882455222"
+url = "https://github.com/pypa/pipx/releases/download/1.21.8/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/898460560"
 
 [tools.pipx."platforms.macos-arm64"]
-checksum = "sha256:e9e7b6e179824caac1cc97210d357f1d65a4bb697d0c1d934bda3d0a418a1655"
+checksum = "sha256:afaade148c3be3c8c5f031e2ad5421c0172325ec478d03dd8ffa0d6742f0f7fe"
 checksum_source = "mise-versions"
-url = "https://github.com/pypa/pipx/releases/download/1.21.5/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/882455222"
+url = "https://github.com/pypa/pipx/releases/download/1.21.8/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/898460560"
 
 [tools.pipx."platforms.macos-x64"]
-checksum = "sha256:e9e7b6e179824caac1cc97210d357f1d65a4bb697d0c1d934bda3d0a418a1655"
+checksum = "sha256:afaade148c3be3c8c5f031e2ad5421c0172325ec478d03dd8ffa0d6742f0f7fe"
 checksum_source = "mise-versions"
-url = "https://github.com/pypa/pipx/releases/download/1.21.5/pipx.pyz"
-url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/882455222"
+url = "https://github.com/pypa/pipx/releases/download/1.21.8/pipx.pyz"
+url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/898460560"
 
 [[tools."pipx:ansible-core"]]
 version = "2.22.1"
