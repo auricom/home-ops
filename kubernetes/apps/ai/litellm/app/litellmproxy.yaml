@@ -28,7 +28,18 @@ spec:
     drop_params: true
     merge_reasoning_content_in_choices: true
     set_verbose: false
+  podSecurityContext:
+    fsGroup: 1000
+  volumes:
+    - name: chatgpt
+      persistentVolumeClaim:
+        claimName: litellm-chatgpt
+  volumeMounts:
+    - name: chatgpt
+      mountPath: /var/lib/litellm/chatgpt
   env:
+    - name: CHATGPT_TOKEN_DIR
+      value: /var/lib/litellm/chatgpt
     - name: LITELLM_LOG
       value: INFO
     - name: LITELLM_MODE

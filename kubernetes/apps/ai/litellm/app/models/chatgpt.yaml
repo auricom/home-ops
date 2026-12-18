@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: chatgpt-gpt
+spec:
+  modelName: "gpt-*"
+  params:
+    model: "chatgpt/gpt-*"
+  info:
+    mode: responses
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: chatgpt-codex
+spec:
+  modelName: "codex-*"
+  params:
+    model: "chatgpt/codex-*"
+  info:
+    mode: responses
