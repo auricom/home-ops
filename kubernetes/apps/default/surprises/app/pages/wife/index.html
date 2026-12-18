@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd9a8">
+<meta name="robots" content="noindex, nofollow">
+<title>Une petite surprise pour toi ☕</title>
+<style>
+  :root {
+    --cream: #fff6ea;
+    --peach: #ffd9a8;
+    --rose: #f2788f;
+    --rose-dark: #c9475f;
+    --cocoa: #4a2c2a;
+    --gold: #f4b942;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    color: var(--cocoa);
+    background: linear-gradient(180deg, #ffe9c7 0%, #ffd0b0 45%, #f9b8b8 100%) fixed;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  main { max-width: 520px; margin: 0 auto; padding: 24px 20px 64px; }
+  section { margin-bottom: 40px; }
+  h1 { font-size: 2.2rem; line-height: 1.15; text-align: center; }
+  h2 { font-size: 1.4rem; text-align: center; margin-bottom: 14px; }
+  p  { line-height: 1.55; font-size: 1.05rem; }
+  .center { text-align: center; }
+  .small { font-size: .9rem; opacity: .75; }
+  .script { font-style: italic; color: var(--rose-dark); }
+
+  /* ---------- Intro (gift) ---------- */
+  #intro {
+    min-height: 100svh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px; text-align: center;
+  }
+  #intro.gone { display: none; }
+  .gift {
+    font-size: 7rem; background: none; border: 0; cursor: pointer;
+    animation: wiggle 2.2s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(0,0,0,.18));
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0) scale(1); }
+    10% { transform: rotate(-8deg) scale(1.05); }
+    20% { transform: rotate(8deg) scale(1.05); }
+    30% { transform: rotate(-5deg); }
+    40% { transform: rotate(0); }
+  }
+  .hint { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  /* ---------- Content reveal ---------- */
+  #content { display: none; }
+  #content.show { display: block; }
+  #content section { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s ease; }
+  #content section.in { opacity: 1; transform: none; }
+
+  /* ---------- Tray ---------- */
+  .tray-wrap { position: relative; margin: 8px auto 0; width: 300px; max-width: 100%; }
+  .tray {
+    position: relative; height: 150px; border-radius: 26px;
+    background: linear-gradient(160deg, #e8b47a, #b9803f);
+    border: 6px solid #9a6528;
+    box-shadow: 0 18px 28px rgba(80,40,10,.3), inset 0 0 0 4px rgba(255,255,255,.18);
+    display: flex; align-items: center; justify-content: space-around; padding: 0 14px;
+    font-size: 2.6rem;
+  }
+  .tray::before, .tray::after { /* handles */
+    content: ""; position: absolute; top: 50%; width: 22px; height: 46px; margin-top: -23px;
+    background: #9a6528; border-radius: 12px;
+  }
+  .tray::before { left: -22px; } .tray::after { right: -22px; }
+  .tray span { filter: drop-shadow(0 4px 3px rgba(0,0,0,.25)); }
+  .cup { position: relative; }
+  .steam { position: absolute; top: -34px; left: 50%; width: 40px; height: 40px; transform: translateX(-50%); pointer-events: none; }
+  .steam i {
+    position: absolute; bottom: 0; width: 7px; height: 26px; border-radius: 10px;
+    background: rgba(255,255,255,.85); filter: blur(3px); opacity: 0;
+    animation: steam 2.8s ease-in infinite;
+  }
+  .steam i:nth-child(1) { left: 6px; }
+  .steam i:nth-child(2) { left: 17px; animation-delay: .9s; }
+  .steam i:nth-child(3) { left: 28px; animation-delay: 1.8s; }
+  @keyframes steam {
+    0%   { transform: translateY(0) scaleX(1); opacity: 0; }
+    30%  { opacity: .8; }
+    100% { transform: translateY(-34px) scaleX(2); opacity: 0; }
+  }
+  .legs { display: flex; justify-content: space-between; padding: 0 34px; }
+  .legs b { width: 10px; height: 34px; background: #8b5a22; border-radius: 0 0 6px 6px; }
+  .legs b:first-child { transform: skewX(12deg); } .legs b:last-child { transform: skewX(-12deg); }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: rgba(255,255,255,.7); backdrop-filter: blur(6px);
+    border-radius: 22px; padding: 22px; box-shadow: 0 10px 26px rgba(120,60,40,.15);
+  }
+
+  /* ---------- Delivery tracker ---------- */
+  .track { height: 14px; background: rgba(0,0,0,.1); border-radius: 99px; overflow: hidden; margin: 16px 0 10px; }
+  .track div {
+    height: 100%; width: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #6cc788, #3fa863);
+    background-size: 34px 34px;
+  }
+  @keyframes slide { to { background-position: 34px 0; } }
+  @keyframes grow { to { width: 82%; } }
+  .done { text-align:center; font-weight:bold; color:#2f8a4f; font-size:1.1rem; }
+  .row { display: flex; justify-content: space-between; font-size: .85rem; opacity: .8; }
+
+  /* ---------- Menu builder ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 18px; }
+  .chip {
+    font: inherit; font-size: 1rem; padding: 10px 14px; border-radius: 99px; cursor: pointer;
+    background: #fff; color: var(--cocoa); border: 2px solid transparent;
+    box-shadow: 0 3px 8px rgba(0,0,0,.1); transition: transform .15s, background .15s, border-color .15s;
+    user-select: none;
+  }
+  .chip:active { transform: scale(.94); }
+  .chip.on { background: #ffe3e8; border-color: var(--rose); }
+  .label { font-weight: bold; margin: 14px 0 8px; text-align: center; }
+  .btn {
+    display: block; width: 100%; margin-top: 20px; padding: 16px; border: 0; border-radius: 16px;
+    font: inherit; font-size: 1.15rem; font-weight: bold; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, var(--rose), var(--rose-dark));
+    box-shadow: 0 8px 18px rgba(201,71,95,.4); transition: transform .15s;
+  }
+  .btn:active { transform: scale(.97); }
+
+  /* ---------- Voucher ---------- */
+  #voucher { display: none; }
+  #voucher.show { display: block; animation: pop .6s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+  .ticket {
+    position: relative; background: var(--cream); border-radius: 18px; padding: 24px 20px;
+    text-align: center; border: 3px dashed var(--rose);
+  }
+  .ticket h3 { font-size: 1.5rem; margin-bottom: 8px; color: var(--rose-dark); }
+  .ticket ul { list-style: none; padding: 0; margin: 12px 0; line-height: 1.9; }
+  .stamp {
+    display: inline-block; transform: rotate(-6deg); margin-top: 8px; padding: 4px 14px;
+    border: 3px solid var(--rose-dark); color: var(--rose-dark); border-radius: 8px;
+    font-weight: bold; letter-spacing: .12em; text-transform: uppercase;
+  }
+
+  /* ---------- Floating hearts ---------- */
+  .heart { position: fixed; bottom: -40px; pointer-events: none; z-index: 10; animation: float linear forwards; }
+  @keyframes float { to { transform: translateY(-110vh) rotate(25deg); opacity: 0; } }
+
+  footer { text-align: center; font-size: .9rem; opacity: .7; margin-top: 10px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== À modifier ========== -->
+<script>
+  const HER_NAME = "Hélène";            // comment tu l'appelles
+  const HIS_NAME = "Ton chéri";            // ta signature
+  const DAYS = ["Samedi", "Dimanche", "Surprends-moi"];
+  const PHONE = "33677206127";  // ton numéro au format international sans + (ex: 33612345678). Vide = pas de bouton d'envoi
+</script>
+<!-- ================================ -->
+
+<main>
+  <section id="intro">
+    <button class="gift" id="open" aria-label="Ouvrir ta surprise">🎁</button>
+    <h1>Psst… <span id="name1"></span>,<br>j'ai une surprise pour toi</h1>
+    <p class="hint small">Touche le cadeau pour l'ouvrir</p>
+  </section>
+
+  <div id="content">
+    <section>
+      <h1>Le petit-déj<br><span class="script">au lit</span><br>t'attend ☕</h1>
+      <div class="tray-wrap" style="margin-top:34px">
+        <div class="tray">
+          <span class="cup">☕<span class="steam"><i></i><i></i><i></i></span></span>
+          <span>🥐</span>
+          <span>🍊</span>
+          <span>🍯</span>
+        </div>
+        <div class="legs"><b></b><b></b></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ton plateau à toi 🌷</h2>
+      <p class="center">
+        Je t'ai offert un petit plateau pour le petit-déjeuner au lit.
+        Désormais, les matins paresseux riment avec croissants, café chaud
+        et zéro effort de ta part.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Suivi de livraison 📦</h2>
+      <p class="center small">Commande : <b>un plateau pour matins paresseux</b></p>
+      <div class="track"><div></div></div>
+      <div class="row"><span>Commandé</span><span>Expédié</span><span>À la maison</span></div>
+      <p class="done" style="margin-top:14px">✅ Livré ! Il est déjà à la maison.</p>
+      <p class="center small" style="margin-top:6px">
+        Il est caché quelque part, et ton serveur personnel est prêt. 🤵
+      </p>
+    </section>
+
+    <section class="card" id="builder">
+      <h2>Prépare ton premier petit-déj 🥞</h2>
+      <p class="center small" style="margin-bottom:14px">Choisis tout ce qui te fait envie. Touche à nouveau pour retirer.</p>
+      <div class="chips" id="food"></div>
+      <div class="label">Quand ?</div>
+      <div class="chips" id="days"></div>
+      <button class="btn" id="book">Réserver mon petit-déj 💌</button>
+    </section>
+
+    <section id="voucher">
+      <div class="ticket">
+        <h3>🎟️ Bon pour un petit-déj au lit</h3>
+        <p class="small">Valable dès maintenant</p>
+        <ul id="order"></ul>
+        <p class="script" id="when"></p>
+        <div class="stamp">Confirmé</div>
+        <a class="btn" id="send" style="display:none;text-decoration:none;text-align:center">Envoyer ma commande 📲</a>
+      </div>
+    </section>
+
+    <footer>Fait avec ❤️ par <span id="from"></span></footer>
+  </div>
+</main>
+
+<script>
+  const $ = s => document.querySelector(s);
+  // Produits faciles à trouver en supermarché français en hiver
+  const FOODS = ["☕ Café", "🍵 Thé", "🥛 Chocolat chaud", "🥐 Croissant", "🍫 Pain au chocolat",
+                 "🥖 Baguette & beurre", "🧈 Tartines beurre salé", "🥞 Crêpes", "🍞 Brioche", "🍳 Œufs",
+                 "🍊 Clémentines", "🧃 Jus d'orange", "🥝 Kiwi", "🍎 Pommes", "🥣 Yaourt", "🍯 Miel & confiture",
+                 "🌰 Pain d'épices", "👑 Galette des rois", "🧀 Fromage", "🥓 Jambon"];
+
+  $("#name1").textContent = HER_NAME;
+  $("#from").textContent = HIS_NAME;
+
+  const food = $("#food"), days = $("#days");
+  FOODS.forEach(f => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = f; b.type = "button";
+    b.onclick = () => b.classList.toggle("on");
+    food.append(b);
+  });
+  DAYS.forEach((d, i) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (i === 0 ? " on" : ""); b.textContent = d; b.type = "button";
+    b.onclick = () => { days.querySelectorAll(".chip").forEach(c => c.classList.remove("on")); b.classList.add("on"); };
+    days.append(b);
+  });
+
+  function hearts(n = 24) {
+    const set = ["❤️", "💖", "💕", "🌷", "☕", "🥐"];
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => {
+        const h = document.createElement("div");
+        h.className = "heart";
+        h.textContent = set[Math.floor(Math.random() * set.length)];
+        h.style.left = Math.random() * 100 + "vw";
+        h.style.fontSize = 18 + Math.random() * 26 + "px";
+        h.style.animationDuration = 3 + Math.random() * 3 + "s";
+        document.body.append(h);
+        setTimeout(() => h.remove(), 6500);
+      }, i * 110);
+    }
+  }
+
+  function reveal() {
+    $("#intro").classList.add("gone");
+    $("#content").classList.add("show");
+    window.scrollTo(0, 0);
+    document.querySelectorAll("#content > section").forEach((s, i) => {
+      if (s.id === "voucher") return;
+      setTimeout(() => s.classList.add("in"), 150 + i * 450);
+    });
+    hearts();
+  }
+  $("#open").onclick = reveal;
+
+  $("#book").onclick = () => {
+    const picks = [...food.querySelectorAll(".on")].map(c => c.textContent);
+    const day = days.querySelector(".on").textContent;
+    const items = picks.length ? picks : ["✨ Surprise du chef"];
+    const when = day === "Surprends-moi" ? "Date : une belle surprise" : "Rendez-vous " + day.toLowerCase() + " matin";
+    $("#order").innerHTML = "";
+    items.forEach(p => { const li = document.createElement("li"); li.textContent = p; $("#order").append(li); });
+    $("#when").textContent = when;
+    if (PHONE) {
+      const msg = "Ma commande de petit-déj au lit 🥐☕\n" + items.join("\n") + "\n" + when;
+      const a = $("#send");
+      a.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg);
+      a.style.display = "block";
+    }
+    const v = $("#voucher");
+    v.classList.add("show", "in");
+    v.scrollIntoView({ behavior: "smooth", block: "center" });
+    hearts(30);
+  };
+</script>
+</body>
+</html>
