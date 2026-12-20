@@ -1,3 +1,12 @@
 repositories:
-  - name: CoreELEC/CoreELEC
+  - name: CroqueMr/libreelec-CB1
     check: releases
+  - name: AbdelmoumenDeghbouche/wipeout_pc
+    check: releases
+  - name: truenas/middleware
+    check: tags
+    ignore_tags_containing:
+      - TrueNAS-
+      - ALPHA
+      - BETA
+      - RC
