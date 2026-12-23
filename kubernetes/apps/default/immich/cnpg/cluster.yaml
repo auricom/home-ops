@@ -6,6 +6,8 @@ metadata:
   name: immich-pg
 spec:
   instances: 1
+  # A single-instance PDB allows no disruptions and blocks node drains.
+  enablePDB: false
   imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:3cf030e4f55fe5cc8f1ca8b8cd8ae0de8f6a3e532500a6d6e4c13131e99f559c
   imagePullPolicy: IfNotPresent
   enableSuperuserAccess: false
