@@ -84,14 +84,11 @@ spec:
         path: /mnt/vol1/photo/Export
         globalMounts:
           - path: /external_libs
+      cache:
+        existingClaim: immich-machine-learning-cache
+        globalMounts:
+          - path: /cache
       tmpfs:
         type: emptyDir
-        advancedMounts:
-          immich-machine-learning:
-            app:
-              - path: /cache
-                subPath: cache
-              - path: /.cache
-                subPath: dotCache
-              - path: /tmp
-                subPath: tmp
+        globalMounts:
+          - path: /tmp

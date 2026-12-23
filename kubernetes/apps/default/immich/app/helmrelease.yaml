@@ -106,3 +106,7 @@ spec:
         path: /mnt/vol1/photo/Export
         globalMounts:
           - path: /external_libs
+      cache:
+        existingClaim: immich-server-cache
+        globalMounts:
+          - path: /cache

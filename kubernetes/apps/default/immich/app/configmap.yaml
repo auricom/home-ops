@@ -7,10 +7,10 @@ metadata:
 data:
   # URLS
   IMMICH_SERVER_URL: http://immich.default.svc.cluster.local:2283
-  IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning.default.svc.cluster.local:3003
+  IMMICH_CONFIG_MACHINE_LEARNING_URLS: http://immich-machine-learning.default.svc.cluster.local:3003
   PUBLIC_IMMICH_SERVER_URL: https://immich.xpander.ovh
   # SETTINGS
-  IMMICH_LOG_LEVEL: log
+  IMMICH_CONFIG_LOGGING_LEVEL: log
   UPLOAD_LOCATION: /data
   THUMB_LOCATION: /data/thumbs
   ENCODED_VIDEO_LOCATION: /data/encoded-video
