@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: immich-pg
+spec:
+  name: immich
+  owner: immich
+  cluster:
+    name: immich-pg
+  template: template0
+  localeProvider: libc
+  localeCollate: en_US.utf8
+  localeCType: en_US.utf8
+  extensions:
+    - ensure: present
+      name: cube
+    - ensure: present
+      name: earthdistance
+    - ensure: present
+      name: pg_trgm
+    - ensure: present
+      name: unaccent
+    - ensure: present
+      name: uuid-ossp
+    - ensure: present
+      name: vector
+    - ensure: present
+      name: vchord
+      version: "1.5.0"

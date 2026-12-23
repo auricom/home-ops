@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Logical dump/restore helper for the CNPG migration.
-# Read docs/cnpg-migration.md before running this. It does not scale apps,
+# Read docs/immich-pg19.md before running this. It does not scale apps,
 # delete objects, drop databases, or touch PVCs.
 #
-# Run it from a pod whose client major matches the server (PostgreSQL 18),
+# Run it from a pod whose clients match the target (PostgreSQL 19 for Immich),
 # or any host that has pg_dump, pg_restore, and psql on PATH.
 #
 # Required environment (never pass passwords on the command line):
@@ -15,8 +15,13 @@
 #   DUMP_FILE                 reuse one archive; dump skips a non-empty file
 #   FORCE_DUMP=1              overwrite DUMP_FILE
 set -euo pipefail
+umask 077
 
 LIVE_SERVICES=(
+  immich-db-rw
+  immich-db-rw.default
+  immich-db-rw.default.svc
+  immich-db-rw.default.svc.cluster.local
   immich-database.default.svc.cluster.local
   silo-database.default.svc.cluster.local
   bookorbit-database.default.svc.cluster.local
@@ -28,11 +33,11 @@ Usage: logical-copy.sh dump|restore|inventory
 
   dump       pg_dump -Fc from SOURCE_* into DUMP_DIR. Read-only on the source.
   restore    pg_restore that archive into an empty TARGET_* database.
-             Refuses a target that is one of the live StatefulSet services.
+             Refuses known live endpoints and requires PostgreSQL 19 for Immich.
              Refuses a target that already has user tables.
              Extensions are left to the CloudNativePG Database CR: their TOC
              entries are commented out before restore.
-  inventory  Print version, size, extensions, and exact table counts for
+  inventory  Print version, size, extensions, table counts and sequence values for
              SOURCE_*. Read-only. Diff this output before and after restore.
 
 A dump taken while the app is still writing is a rehearsal archive.
@@ -59,27 +64,31 @@ normalize_host() {
 }
 
 require_bin() {
-  local bin
+  local bin version
   for bin in "$@"; do
-    command -v "$bin" >/dev/null 2>&1 || die "missing ${bin} on PATH (use the PostgreSQL 18 client)"
+    command -v "$bin" >/dev/null 2>&1 || die "missing ${bin} on PATH (use the target PostgreSQL client)"
+    if [[ "${SOURCE_DB:-}" == immich || "${TARGET_DB:-}" == immich || "${TARGET_USER:-}" == immich ]]; then
+      version="$("$bin" --version)"
+      [[ "$version" == *" (PostgreSQL) 19."* ]] || die "Immich migration requires PostgreSQL 19 clients, found $version"
+    fi
   done
 }
 
 reject_same_host() {
-  local source_host target_host
-  source_host="$(normalize_host "$SOURCE_HOST")"
-  target_host="$(normalize_host "$TARGET_HOST")"
-  if [[ "$source_host" == "$target_host" && "${SOURCE_PORT:-5432}" == "${TARGET_PORT:-5432}" ]]; then
-    die "SOURCE_HOST and TARGET_HOST are the same (${source_host}). Refusing."
+  local source_address target_address
+  source_address="$(normalize_host "$SOURCE_HOST")"
+  target_address="$(normalize_host "$TARGET_HOST")"
+  if [[ "$source_address" == "$target_address" && "${SOURCE_PORT:-5432}" == "${TARGET_PORT:-5432}" ]]; then
+    die "SOURCE_HOST and TARGET_HOST are the same (${source_address}). Refusing."
   fi
 }
 
 reject_live_target() {
-  local target_host="$1"
+  local destination_host="${1,,}"
   local live
   for live in "${LIVE_SERVICES[@]}"; do
-    if [[ "$target_host" == "$live" ]]; then
-      die "refusing to restore into live StatefulSet service ${target_host}"
+    if [[ "$destination_host" == "$live" ]]; then
+      die "refusing to restore into live service ${destination_host}"
     fi
   done
 }
@@ -132,6 +141,11 @@ JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind = 'r'
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
 ORDER BY 1, 2;
+
+SELECT schemaname, sequencename, last_value
+FROM pg_sequences
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+ORDER BY 1, 2;
 SQL
 }
 
@@ -144,12 +158,14 @@ cmd_dump() {
   local out
   out="$(dump_path)"
   if [[ -s "$out" && "${FORCE_DUMP:-0}" != "1" ]]; then
-    printf 'logical-copy: dump already present, skipping (%s)\n' "$out"
+    printf 'logical-copy: dump already present, skipping (%s)\n' "$out" >&2
     printf '%s\n' "$out"
     return
   fi
   printf 'logical-copy: dumping %s/%s (writers still running means this is a rehearsal)\n' \
     "$(normalize_host "$SOURCE_HOST")" "$SOURCE_DB" >&2
+  partial="$(mktemp "${out}.partial.XXXXXX")"
+  trap 'rm -f -- "$partial"' EXIT
   PGPASSWORD="$SOURCE_PASSWORD" \
     pg_dump \
       --host="$(normalize_host "$SOURCE_HOST")" \
@@ -160,9 +176,11 @@ cmd_dump() {
       --no-owner \
       --no-privileges \
       --verbose \
-      --file="$out"
-  [[ -s "$out" ]] || die "dump file is empty: ${out}"
-  pg_restore --list "$out" >/dev/null
+      --file="$partial"
+  [[ -s "$partial" ]] || die "dump file is empty: ${partial}"
+  pg_restore --list "$partial" >/dev/null
+  mv "$partial" "$out"
+  trap - EXIT
   printf '%s\n' "$out"
 }
 
@@ -203,32 +221,38 @@ cmd_restore() {
   need TARGET_PASSWORD
   need DUMP_FILE
   reject_same_host
-  local target_host
-  target_host="$(normalize_host "$TARGET_HOST")"
-  reject_live_target "$target_host"
+  local destination_host
+  destination_host="$(normalize_host "$TARGET_HOST")"
+  reject_live_target "$destination_host"
   [[ -s "$DUMP_FILE" ]] || die "DUMP_FILE is missing or empty: ${DUMP_FILE}"
   require_bin pg_restore psql
+
+  # A local port forward can hide the source service name.
+  if [[ "$TARGET_USER" == immich || "$TARGET_DB" == immich ]]; then
+    [[ "$(psql_of TARGET -Atc 'SHOW server_version_num')" == 19???? ]] ||
+      die "Immich restore requires a PostgreSQL 19 target"
+  fi
 
   local tables
   tables="$(target_table_count | tr -d '[:space:]')"
   if [[ "$tables" != "0" ]]; then
-    die "target ${target_host}/${TARGET_DB} already has ${tables} user tables. Refusing to load on top of them. Delete the new CloudNativePG Cluster (its own PVCs only) and recreate it empty."
+    die "target ${destination_host}/${TARGET_DB} already has ${tables} user tables. Refusing to load on top of them."
   fi
 
   local toc status
   toc="$(mktemp)"
   filter_extension_toc "$DUMP_FILE" "$toc"
-  printf 'logical-copy: restoring into %s/%s\n' "$target_host" "$TARGET_DB" >&2
+  printf 'logical-copy: restoring into %s/%s\n' "$destination_host" "$TARGET_DB" >&2
   set +e
   PGPASSWORD="$TARGET_PASSWORD" \
     pg_restore \
-      --host="$target_host" \
+      --host="$destination_host" \
       --port="${TARGET_PORT:-5432}" \
       --username="$TARGET_USER" \
       --dbname="$TARGET_DB" \
       --no-owner \
       --no-privileges \
-      --exit-on-error \
+      --single-transaction \
       --verbose \
       --use-list="$toc" \
       "$DUMP_FILE"
