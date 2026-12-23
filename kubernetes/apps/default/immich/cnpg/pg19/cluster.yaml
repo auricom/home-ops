@@ -1,0 +1,66 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: immich-pg
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:3cf030e4f55fe5cc8f1ca8b8cd8ae0de8f6a3e532500a6d6e4c13131e99f559c
+  imagePullPolicy: IfNotPresent
+  enableSuperuserAccess: false
+  primaryUpdateStrategy: unsupervised
+  postgresql:
+    shared_preload_libraries:
+      - vchord
+    extensions:
+      - name: vchord
+        image:
+          reference: ghcr.io/grzonu/vchord-cnpg:19-1.5.0@sha256:710e610eea6361efdbd33bcf1e583fb435bbf840a75372ba09eafbdc6e23f04b
+    parameters:
+      max_connections: "300"
+      shared_buffers: 512MB
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 750m
+      memory: 2Gi
+  storage:
+    size: 10Gi
+    storageClass: ceph-block
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: immich-pg-store
+        serverName: immich-pg
+  externalClusters:
+    - name: immich-pg-restore
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: immich-pg-store
+          serverName: immich-pg
+  bootstrap:
+    initdb:
+      localeCollate: en_US.utf8
+      localeCType: en_US.utf8
+      database: immich
+      owner: immich
+      secret:
+        name: immich-db-app
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/podmonitor_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: immich-pg
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: immich-pg
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics

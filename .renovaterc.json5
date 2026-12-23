@@ -30,7 +30,39 @@
     commitMessageExtra: "({{manager}})",
     additionalBranchPrefix: "{{manager}}-",
   },
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^kubernetes/apps/default/immich/cnpg/pg19/cluster\\.yaml$/"],
+      matchStrings: [
+        "reference: (?<depName>ghcr\\.io/grzonu/vchord-cnpg):(?<currentValue>19-\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+      ],
+      datasourceTemplate: "docker",
+      versioningTemplate: "regex:^19-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+    },
+    {
+      // Only offer SQL versions that have a corresponding PG19 image.
+      customType: "regex",
+      managerFilePatterns: ["/^kubernetes/apps/default/immich/cnpg/pg19/database\\.yaml$/"],
+      matchStrings: ['name: vchord\\s+version: "(?<currentValue>\\d+\\.\\d+\\.\\d+)"'],
+      depNameTemplate: "immich-vchord-sql",
+      packageNameTemplate: "ghcr.io/grzonu/vchord-cnpg",
+      datasourceTemplate: "docker",
+      extractVersionTemplate: "^19-(?<version>\\d+\\.\\d+\\.\\d+)$",
+      versioningTemplate: "semver",
+    },
+  ],
   packageRules: [
+    {
+      description: "Review the PG19 VectorChord image and SQL upgrade together",
+      matchPackageNames: ["ghcr.io/grzonu/vchord-cnpg"],
+      groupName: "immich vectorchord",
+      automerge: false,
+    },
+    {
+      matchDepNames: ["immich-vchord-sql"],
+      pinDigests: false,
+    },
     // LinuxServer still publishes legacy date tags (26.09.20260929) alongside
     // app versions (26.09.2). Docker versioning reads the date as a huge patch
     // bump, so Renovate would keep proposing the stale date tag as an upgrade.

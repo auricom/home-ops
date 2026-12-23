@@ -7,4 +7,5 @@ resources:
   - ./dragonfly.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
+  - ./pvc.yaml
   - ./ocirepository.yaml
