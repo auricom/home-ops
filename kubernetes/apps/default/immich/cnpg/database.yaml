@@ -3,12 +3,12 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
 metadata:
-  name: immich
+  name: immich-pg
 spec:
   name: immich
   owner: immich
   cluster:
-    name: immich-db
+    name: immich-pg
   template: template0
   localeProvider: libc
   localeCollate: en_US.utf8
@@ -28,3 +28,4 @@ spec:
       name: vector
     - ensure: present
       name: vchord
+      version: "1.5.0"

@@ -7,6 +7,3 @@ resources:
   - ./cluster.yaml
   - ./database.yaml
   - ./barman.yaml
-  - ./pg19/cluster.yaml
-  - ./pg19/database.yaml
-  - ./pg19/barman.yaml

@@ -3,11 +3,11 @@
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
-  name: immich-db-store
+  name: immich-pg-store
 spec:
   retentionPolicy: 7d
   configuration:
-    destinationPath: s3://postgresql/immich
+    destinationPath: s3://postgresql/immich-pg
     endpointURL: http://192.168.30.10:30188
     s3Credentials:
       accessKeyId:
@@ -26,12 +26,12 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
-  name: immich-db
+  name: immich-pg
 spec:
-  schedule: "0 0 0 * * *"
+  schedule: "0 30 0 * * *"
   backupOwnerReference: self
   method: plugin
   pluginConfiguration:
     name: barman-cloud.cloudnative-pg.io
   cluster:
-    name: immich-db
+    name: immich-pg
