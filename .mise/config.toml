@@ -1,3 +1,10 @@
+[settings]
+sops.age_key_file = "~/.config/sops/age/home-ops.txt"
+# post-quantum age recipient: use the sops binary rather than built-in rops
+sops.rops = false
+# don't fail when the age key is absent (CI, other machines)
+sops.strict = false
+
 [env]
 FLATE_PATH = "{{config_root}}/kubernetes/flux/cluster"
 KUBECONFIG = "{{config_root}}/kubernetes/kubeconfig"
@@ -5,6 +12,7 @@ MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 TALOSCONFIG = "{{config_root}}/talosconfig"
 SOPS_AGE_KEY_FILE = "{{env.HOME}}/.config/sops/age/home-ops.txt"
 JUST_UNSTABLE = "1"
+_.file = { path = "{{config_root}}/.mise/secrets.sops.yaml", redact = true }
 
 [hooks]
 postinstall = "lefthook install"
@@ -27,6 +35,7 @@ oxfmt = "0.75.0"
 pipx = "1.22.0"
 "pipx:ansible-core" = "2.22.1"
 shellcheck = "0.12.0"
+sops = "3.13.3"
 talos = "1.14.5"
 uv = "0.14.0"
 vals = "0.54.0"

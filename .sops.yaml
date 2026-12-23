@@ -14,3 +14,6 @@ creation_rules:
   - path_regex: (ansible|terraform)/.*\.sops\.ya?ml
     key_groups:
       - age: *age_recipients
+  - path_regex: \.mise/.*\.sops\.ya?ml
+    key_groups:
+      - age: *age_recipients
