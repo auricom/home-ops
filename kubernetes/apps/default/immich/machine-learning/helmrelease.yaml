@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.3-openvino@sha256:6f28fddebf819cd1f3e205773789459a622fdfdb2e3d0a76677c7fc26ba1d62e
+              tag: v4.0.1-openvino@sha256:c2134c95f5c721825a799852f27be7399bbb3fe84744425dc24ee9c998017ff4
             env:
               MPLCONFIGDIR: /cache/matplotlib
             envFrom:
