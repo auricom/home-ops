@@ -747,51 +747,51 @@ url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258082"
 provenance = "github-attestations"
 
 [[tools.vals]]
-version = "0.53.0"
+version = "0.54.0"
 backend = "aqua:helmfile/vals"
-specifiers = ["0.53.0"]
+specifiers = ["0.54.0"]
 
 [tools.vals."platforms.linux-arm64"]
-checksum = "sha256:7bc05be99e028f86f5b323e4a9406fdd1762e2dd7791f5ec11b0e18443061f41"
+checksum = "sha256:f8417d86d5550e6d4eed1d255e482c8c06662089c621d3d6cce6b1ba9d05f618"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.53.0/vals_0.53.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/839174121"
+url = "https://github.com/helmfile/vals/releases/download/v0.54.0/vals_0.54.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/908588003"
 
 [tools.vals."platforms.linux-arm64-musl"]
-checksum = "sha256:7bc05be99e028f86f5b323e4a9406fdd1762e2dd7791f5ec11b0e18443061f41"
+checksum = "sha256:f8417d86d5550e6d4eed1d255e482c8c06662089c621d3d6cce6b1ba9d05f618"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.53.0/vals_0.53.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/839174121"
+url = "https://github.com/helmfile/vals/releases/download/v0.54.0/vals_0.54.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/908588003"
 
 [tools.vals."platforms.linux-x64"]
-checksum = "sha256:933a2b14da018f8e3cc4752598371ffd9e6a39dfb026ad87d481fc0a2464c211"
+checksum = "sha256:432922b1d72ede53d458e67ec6b60027f2845b5337606d8d2e27b7d8609c8c90"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.53.0/vals_0.53.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/839174149"
+url = "https://github.com/helmfile/vals/releases/download/v0.54.0/vals_0.54.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/908588000"
 
 [tools.vals."platforms.linux-x64-musl"]
-checksum = "sha256:933a2b14da018f8e3cc4752598371ffd9e6a39dfb026ad87d481fc0a2464c211"
+checksum = "sha256:432922b1d72ede53d458e67ec6b60027f2845b5337606d8d2e27b7d8609c8c90"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.53.0/vals_0.53.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/839174149"
+url = "https://github.com/helmfile/vals/releases/download/v0.54.0/vals_0.54.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/908588000"
 
 [tools.vals."platforms.macos-arm64"]
-checksum = "sha256:a5e7ef77520d59fce0e2286e53602e899ffe1b3ce7c3a199c6ead72f5ba1c02e"
+checksum = "sha256:a4178e59c46e2ee7c0255c05b2c9c34514544512d8ebbdd8df1b01ab8f033430"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.53.0/vals_0.53.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/839174151"
+url = "https://github.com/helmfile/vals/releases/download/v0.54.0/vals_0.54.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/908587898"
 
 [tools.vals."platforms.macos-x64"]
-checksum = "sha256:141ecfc11a75bb12ee174c1f61d2825f9a0783c2a0fd0b1d927e487cd44d38e5"
+checksum = "sha256:8b0dbe1e0303e6119b7271dedf1f84bbe189cfc9b77b13850fb748d245227636"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.53.0/vals_0.53.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/839174152"
+url = "https://github.com/helmfile/vals/releases/download/v0.54.0/vals_0.54.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/908588005"
 
 [tools.vals."platforms.windows-x64"]
-checksum = "sha256:9e2db47772e44ae0c4027b85932a7498c719afd2e9e35bd0541e4304f2a71015"
+checksum = "sha256:2b0533a6e640c10ea2c38f92ecac99983d3b81febfbe4df1a122372fce96e673"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.53.0/vals_0.53.0_windows_amd64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/839173992"
+url = "https://github.com/helmfile/vals/releases/download/v0.54.0/vals_0.54.0_windows_amd64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/908587897"
 
 [[tools.yq]]
 version = "4.55.1"
