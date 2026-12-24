@@ -36,7 +36,7 @@ spec:
           app:
             image:
               repository: ghcr.io/unpoller/unpoller
-              tag: v5.13.5@sha256:d2c4a434869de0b41d0073c94446de2ee3af18de11d3129add388e719db19878
+              tag: v5.14.0@sha256:2b03f39d4a126e7f95e9acf623e361c686701201909fcf94dd2da777da871fdc
             env:
               UP_UNIFI_DEFAULT_URL: https://192.168.30.1
               # Hotspot is unused and the API key lacks voucher permission (403 every poll)
