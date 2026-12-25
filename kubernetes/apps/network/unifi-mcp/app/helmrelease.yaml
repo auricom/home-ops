@@ -31,7 +31,7 @@ spec:
           app:
             image:
               repository: ghcr.io/enuno/unifi-mcp-server
-              tag: 0.14.0@sha256:190d2c64776fac4dfe13b1de29bcaa88fc44c587507abe78adc2c6863e2440b8
+              tag: 0.15.0@sha256:d0e12af4099d2683a7a8ec05d7e7319f05442d01e019c87eec3fbda19a97d397
             env:
               MCP_SERVER_HOST: 0.0.0.0
               MCP_SERVER_PORT: &port 3000
