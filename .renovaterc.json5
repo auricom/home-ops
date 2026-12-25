@@ -72,6 +72,15 @@
       matchPackageNames: ["/linuxserver\\/bookstack$/"],
       allowedVersions: "/^\\d+\\.\\d+\\.\\d{1,3}$/",
     },
+    // 1.1.0 refuses to prepare a GPU already held by an adminAccess claim, so
+    // drm-exporter blocks every GPU workload on its node.
+    // https://github.com/ROCm/k8s-gpu-dra-driver/issues/180
+    {
+      description: "Skip AMD GPU DRA driver 1.1.0",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/k8s-gpu-dra-driver$/"],
+      allowedVersions: "!/^1\\.1\\.0$/",
+    },
     // Ignore dependencies without a Renovate-compatible version source
     {
       description: "Ignore 1Password CLI version lookup",
