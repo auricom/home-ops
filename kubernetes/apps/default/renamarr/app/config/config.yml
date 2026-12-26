@@ -15,5 +15,6 @@ radarr:
     api_key: ${RADARR_API_KEY}
     renamarr:
       enabled: true
-      hourly_job: false
       analyze_files: true
+      schedule:
+        enabled: false
