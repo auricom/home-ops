@@ -13,6 +13,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      KOPIUR_CAPACITY: 10Gi
       KOPIUR_PUID: "2000"
       KOPIUR_PGID: "2000"
   prune: true
