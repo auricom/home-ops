@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: home-assistant-scribe
+spec:
+  name: scribe
+  owner: scribe
+  cluster:
+    name: home-assistant-db
+  extensions:
+    - ensure: present
+      name: timescaledb
+      # Must match the extension image in cluster.yaml, which ships one version.
+      version: "2.32.3"
