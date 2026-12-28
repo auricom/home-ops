@@ -71,6 +71,7 @@ spec:
             port: 1883
       mosquitto:
         annotations:
+          external-dns.kubernetes.io/hostname: mosquitto.xpander.ovh
           lbipam.cilium.io/ips: 192.168.69.125
         controller: *app
         type: LoadBalancer
