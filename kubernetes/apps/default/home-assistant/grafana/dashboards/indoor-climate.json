@@ -1,0 +1,511 @@
+{
+  "uid": "ha-indoor-climate",
+  "title": "Indoor climate",
+  "description": "Temperature, humidity and air quality by room, from Scribe.",
+  "tags": ["home-assistant", "scribe"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "room",
+        "label": "Room",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "scribe"
+        },
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "options": [],
+        "query": "SELECT DISTINCT a.name FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id JOIN areas a ON a.area_id = coalesce(e.area_id, d.area_id) WHERE e.entity_id IN ('sensor.indoor_outdoor_meter_1125_temperature', 'sensor.indoor_outdoor_meter_250b_temperature', 'sensor.indoor_outdoor_meter_3331_temperature', 'sensor.indoor_outdoor_meter_3945_temperature', 'sensor.indoor_outdoor_meter_3e58_temperature', 'sensor.indoor_outdoor_meter_7349_temperature', 'sensor.meter_pro_co2_2f93_temperature', 'sensor.meter_pro_co2_77c3_temperature', 'sensor.meter_pro_co2_f469_temperature', 'sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'sensor.apollo_air_1_f99c6c_sen55_temperature', 'sensor.s1_pro_multi_sense_97b4f4_bme688_temperature') ORDER BY 1",
+        "definition": "SELECT DISTINCT a.name FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id JOIN areas a ON a.area_id = coalesce(e.area_id, d.area_id) WHERE e.entity_id IN ('sensor.indoor_outdoor_meter_1125_temperature', 'sensor.indoor_outdoor_meter_250b_temperature', 'sensor.indoor_outdoor_meter_3331_temperature', 'sensor.indoor_outdoor_meter_3945_temperature', 'sensor.indoor_outdoor_meter_3e58_temperature', 'sensor.indoor_outdoor_meter_7349_temperature', 'sensor.meter_pro_co2_2f93_temperature', 'sensor.meter_pro_co2_77c3_temperature', 'sensor.meter_pro_co2_f469_temperature', 'sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'sensor.apollo_air_1_f99c6c_sen55_temperature', 'sensor.s1_pro_multi_sense_97b4f4_bme688_temperature') ORDER BY 1"
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Rooms",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m AS (\n  SELECT e.entity_id, a.name AS label\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  JOIN areas a ON a.area_id = coalesce(e.area_id, d.area_id)\n  WHERE a.name IN ($room) AND e.entity_id IN (\n      'sensor.indoor_outdoor_meter_1125_temperature',\n      'sensor.indoor_outdoor_meter_250b_temperature',\n      'sensor.indoor_outdoor_meter_3331_temperature',\n      'sensor.indoor_outdoor_meter_3945_temperature',\n      'sensor.indoor_outdoor_meter_3e58_temperature',\n      'sensor.indoor_outdoor_meter_7349_temperature',\n      'sensor.meter_pro_co2_2f93_temperature',\n      'sensor.meter_pro_co2_77c3_temperature',\n      'sensor.meter_pro_co2_f469_temperature',\n      'sensor.indoor_outdoor_thermo_hygrometer_263c_temperature',\n      'sensor.apollo_air_1_f99c6c_sen55_temperature',\n      'sensor.s1_pro_multi_sense_97b4f4_bme688_temperature',\n      'sensor.indoor_outdoor_meter_1125_humidity',\n      'sensor.indoor_outdoor_meter_250b_humidity',\n      'sensor.indoor_outdoor_meter_3331_humidity',\n      'sensor.indoor_outdoor_meter_3945_humidity',\n      'sensor.indoor_outdoor_meter_3e58_humidity',\n      'sensor.indoor_outdoor_meter_7349_humidity',\n      'sensor.meter_pro_co2_2f93_humidity',\n      'sensor.meter_pro_co2_77c3_humidity',\n      'sensor.meter_pro_co2_f469_humidity',\n      'sensor.indoor_outdoor_thermo_hygrometer_263c_humidity',\n      'sensor.apollo_air_1_f99c6c_sen55_humidity',\n      'sensor.s1_pro_multi_sense_97b4f4_bme688_humidity',\n      'sensor.meter_pro_co2_2f93_carbon_dioxide',\n      'sensor.meter_pro_co2_77c3_carbon_dioxide',\n      'sensor.meter_pro_co2_f469_carbon_dioxide',\n      'sensor.apollo_air_1_f99c6c_co2',\n      'sensor.s1_pro_multi_sense_97b4f4_scd40_co2_concentration')),\nk AS (SELECT entity_id, label, CASE WHEN entity_id LIKE '%humidity' THEN 'h' WHEN entity_id LIKE '%temperature' THEN 't' ELSE 'c' END AS kind FROM m)\nSELECT k.label AS \"Room\",\n  avg(value_avg) FILTER (WHERE kind = 't') AS \"Temperature\",\n  min(value_min) FILTER (WHERE kind = 't') AS \"Lowest\",\n  max(value_max) FILTER (WHERE kind = 't') AS \"Highest\",\n  avg(value_avg) FILTER (WHERE kind = 'h') AS \"Humidity\",\n  avg(value_avg) FILTER (WHERE kind = 'c') AS \"CO2\",\n  max(value_max) FILTER (WHERE kind = 'c') AS \"Peak CO2\"\nFROM states_hourly h JOIN k USING (entity_id)\nWHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Temperature|Lowest|Highest"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Humidity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*CO2"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ppm"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1000
+                    },
+                    {
+                      "color": "red",
+                      "value": 1500
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Averages and extremes over the selected period."
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Temperature",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m AS (\n  SELECT e.entity_id, a.name AS label\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  JOIN areas a ON a.area_id = coalesce(e.area_id, d.area_id)\n  WHERE a.name IN ($room) AND e.entity_id IN (\n      'sensor.indoor_outdoor_meter_1125_temperature',\n      'sensor.indoor_outdoor_meter_250b_temperature',\n      'sensor.indoor_outdoor_meter_3331_temperature',\n      'sensor.indoor_outdoor_meter_3945_temperature',\n      'sensor.indoor_outdoor_meter_3e58_temperature',\n      'sensor.indoor_outdoor_meter_7349_temperature',\n      'sensor.meter_pro_co2_2f93_temperature',\n      'sensor.meter_pro_co2_77c3_temperature',\n      'sensor.meter_pro_co2_f469_temperature',\n      'sensor.indoor_outdoor_thermo_hygrometer_263c_temperature',\n      'sensor.apollo_air_1_f99c6c_sen55_temperature',\n      'sensor.s1_pro_multi_sense_97b4f4_bme688_temperature'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "celsius",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Humidity",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m AS (\n  SELECT e.entity_id, a.name AS label\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  JOIN areas a ON a.area_id = coalesce(e.area_id, d.area_id)\n  WHERE a.name IN ($room) AND e.entity_id IN (\n      'sensor.indoor_outdoor_meter_1125_humidity',\n      'sensor.indoor_outdoor_meter_250b_humidity',\n      'sensor.indoor_outdoor_meter_3331_humidity',\n      'sensor.indoor_outdoor_meter_3945_humidity',\n      'sensor.indoor_outdoor_meter_3e58_humidity',\n      'sensor.indoor_outdoor_meter_7349_humidity',\n      'sensor.meter_pro_co2_2f93_humidity',\n      'sensor.meter_pro_co2_77c3_humidity',\n      'sensor.meter_pro_co2_f469_humidity',\n      'sensor.indoor_outdoor_thermo_hygrometer_263c_humidity',\n      'sensor.apollo_air_1_f99c6c_sen55_humidity',\n      'sensor.s1_pro_multi_sense_97b4f4_bme688_humidity'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "CO₂",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m AS (\n  SELECT e.entity_id, a.name AS label\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  JOIN areas a ON a.area_id = coalesce(e.area_id, d.area_id)\n  WHERE a.name IN ($room) AND e.entity_id IN (\n      'sensor.meter_pro_co2_2f93_carbon_dioxide',\n      'sensor.meter_pro_co2_77c3_carbon_dioxide',\n      'sensor.meter_pro_co2_f469_carbon_dioxide',\n      'sensor.apollo_air_1_f99c6c_co2',\n      'sensor.s1_pro_multi_sense_97b4f4_scd40_co2_concentration'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1000
+              },
+              {
+                "color": "red",
+                "value": 1500
+              }
+            ]
+          },
+          "unit": "ppm",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "CO₂ by hour of day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m AS (\n  SELECT e.entity_id, a.name AS label\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  JOIN areas a ON a.area_id = coalesce(e.area_id, d.area_id)\n  WHERE a.name IN ($room) AND e.entity_id IN (\n      'sensor.meter_pro_co2_2f93_carbon_dioxide',\n      'sensor.meter_pro_co2_77c3_carbon_dioxide',\n      'sensor.meter_pro_co2_f469_carbon_dioxide',\n      'sensor.apollo_air_1_f99c6c_co2',\n      'sensor.s1_pro_multi_sense_97b4f4_scd40_co2_concentration'))\nSELECT to_char(h.bucket AT TIME ZONE 'Europe/Paris', 'HH24') || 'h' AS hour, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "ppm"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "hour",
+        "showValue": "never"
+      },
+      "description": "Average for each hour, to see which rooms need more ventilation and when.",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "hour",
+            "columnField": "metric",
+            "valueField": "value",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "hour\\metric": "hour"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Ventilation airflow",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 30,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, label) AS (VALUES\n    ('sensor.healthbox_3_0_bureau_airflow', 'Bureau'),\n    ('sensor.healthbox_3_0_chambre_1_airflow', 'Chambre 1'),\n    ('sensor.healthbox_3_0_chambre_2_airflow', 'Chambre 2'),\n    ('sensor.healthbox_3_0_chambre_3_airflow', 'Chambre 3'),\n    ('sensor.healthbox_3_0_cuisine_airflow', 'Cuisine'),\n    ('sensor.healthbox_3_0_salle_de_bains_etage_airflow', 'Salle de bains étage'),\n    ('sensor.healthbox_3_0_salle_de_bains_rdc_airflow', 'Salle de bains RdC'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true,
+            "lineInterpolation": "stepAfter"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Not filtered by the Room selector.",
+      "interval": "5m"
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Fine particles (buanderie)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, label) AS (VALUES\n    ('sensor.apollo_air_1_f99c6c_pm_2_5mm_weight_concentration', 'PM2.5'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "conμgm3",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    }
+  ]
+}

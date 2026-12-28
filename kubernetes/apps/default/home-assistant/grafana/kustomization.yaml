@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.config.k8s.io/kustomization_v1beta1.json
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./grafanadashboard.yaml
+  - ./grafanadatasource.yaml
+  - ./grafanafolder.yaml
+configMapGenerator:
+  - name: home-assistant-dashboards
+    files:
+      - heat-pump.json=./dashboards/heat-pump.json
+      - indoor-climate.json=./dashboards/indoor-climate.json
+      - solar.json=./dashboards/solar.json
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

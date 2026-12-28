@@ -52,5 +52,15 @@ spec:
       encoding: UTF8
       secret:
         name: home-assistant-db-app
+  managed:
+    roles:
+      # Read-only login for the Grafana data source.
+      - name: grafana_reader
+        ensure: present
+        login: true
+        inRoles:
+          - pg_read_all_data
+        passwordSecret:
+          name: home-assistant-db-grafana
   monitoring:
     enablePodMonitor: true

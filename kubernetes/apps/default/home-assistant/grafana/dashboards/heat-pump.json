@@ -1,0 +1,764 @@
+{
+  "uid": "ha-heat-pump",
+  "title": "Heat pump",
+  "description": "Panasonic Aquarea consumption, efficiency and operating conditions, from Scribe.",
+  "tags": ["home-assistant", "scribe"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-30d/d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Electricity used",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT coalesce(sum(kwh) FILTER (WHERE k = 'used'), 0) AS \"Electricity used\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Heat produced",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT coalesce(sum(kwh) FILTER (WHERE k = 'heat'), 0) AS \"Heat produced\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "COP",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT coalesce(sum(kwh) FILTER (WHERE k = 'heat'), 0) / nullif(coalesce(sum(kwh) FILTER (WHERE k = 'used'), 0), 0) AS \"COP\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Heat produced divided by electricity used over the selected period."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Average outdoor temperature",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT avg(value_avg) AS \"Outdoor\" FROM states_hourly WHERE entity_id = 'sensor.panasonic_heat_pump_main_outside_temp' AND $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Energy per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT time_bucket('1 day', bucket, 'Europe/Paris') AS time, coalesce(sum(kwh) FILTER (WHERE k = 'used'), 0) AS \"Electricity used\", coalesce(sum(kwh) FILTER (WHERE k = 'heat'), 0) AS \"Heat produced\" FROM inc WHERE $__timeFilter(bucket) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "1d"
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Daily COP and outdoor temperature",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz),\ndaily AS (SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, coalesce(sum(kwh) FILTER (WHERE k = 'used'), 0) AS used, coalesce(sum(kwh) FILTER (WHERE k = 'heat'), 0) AS heat FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\noutdoor AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, avg(value_avg) AS temp FROM states_hourly\n  WHERE entity_id = 'sensor.panasonic_heat_pump_main_outside_temp' AND $__timeFilter(bucket) GROUP BY 1)\nSELECT day AS time, heat / nullif(used, 0) AS \"COP\", temp AS \"Outdoor\" FROM daily LEFT JOIN outdoor USING (day) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outdoor"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1d"
+    },
+    {
+      "id": 7,
+      "type": "xychart",
+      "title": "COP by outdoor temperature",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz),\ndaily AS (SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, coalesce(sum(kwh) FILTER (WHERE k = 'used'), 0) AS used, coalesce(sum(kwh) FILTER (WHERE k = 'heat'), 0) AS heat FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\noutdoor AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, avg(value_avg) AS temp FROM states_hourly\n  WHERE entity_id = 'sensor.panasonic_heat_pump_main_outside_temp' AND $__timeFilter(bucket) GROUP BY 1)\nSELECT temp AS \"Outdoor\", heat / nullif(used, 0) AS \"COP\" FROM daily JOIN outdoor USING (day) WHERE used > 0 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 7
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outdoor"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Outdoor"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "COP"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "description": "One point per day."
+    },
+    {
+      "id": 8,
+      "type": "xychart",
+      "title": "Electricity by outdoor temperature",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz),\ndaily AS (SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, coalesce(sum(kwh) FILTER (WHERE k = 'used'), 0) AS used, coalesce(sum(kwh) FILTER (WHERE k = 'heat'), 0) AS heat FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\noutdoor AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, avg(value_avg) AS temp FROM states_hourly\n  WHERE entity_id = 'sensor.panasonic_heat_pump_main_outside_temp' AND $__timeFilter(bucket) GROUP BY 1)\nSELECT temp AS \"Outdoor\", used AS \"Electricity used\" FROM daily JOIN outdoor USING (day) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth",
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 7
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outdoor"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Outdoor"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Electricity used"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "description": "One point per day. Compare the same outdoor temperature across winters to spot drift."
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Energy per month",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.aquarea_pump_total_consumption_total', 'used'),\n    ('sensor.aquarea_pump_total_production_total', 'heat')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT to_char(bucket AT TIME ZONE 'Europe/Paris', 'YYYY-MM') AS month, coalesce(sum(kwh) FILTER (WHERE k = 'used'), 0) AS \"Electricity used\", coalesce(sum(kwh) FILTER (WHERE k = 'heat'), 0) AS \"Heat produced\" FROM inc WHERE $__timeFilter(bucket) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "month",
+        "showValue": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Compressor starts per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH f AS (\n  SELECT time, value, lag(value) OVER (ORDER BY time) AS prev FROM states\n  WHERE entity_id = 'sensor.panasonic_heat_pump_main_compressor_freq' AND value IS NOT NULL AND $__timeFilter(time))\nSELECT time_bucket('1 day', time, 'Europe/Paris') AS time, count(*) FILTER (WHERE value > 0 AND prev = 0) AS \"Starts\"\nFROM f GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Many starts on mild days indicate short cycling.",
+      "interval": "1d"
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Water and outdoor temperatures",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, label) AS (VALUES\n    ('sensor.panasonic_heat_pump_main_main_outlet_temp', 'Outlet'),\n    ('sensor.panasonic_heat_pump_main_main_inlet_temp', 'Inlet'),\n    ('sensor.panasonic_heat_pump_main_main_target_temp', 'Outlet target'),\n    ('sensor.panasonic_heat_pump_main_outside_temp', 'Outdoor'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL AND s.value > -50\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL AND h.value_avg > -50\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "celsius",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1m"
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Power",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, label) AS (VALUES\n    ('sensor.panasonic_heat_pump_consumption', 'Electricity used'),\n    ('sensor.panasonic_heat_pump_production', 'Heat produced'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "watt",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1m"
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Compressor frequency",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, label) AS (VALUES\n    ('sensor.panasonic_heat_pump_main_compressor_freq', 'Compressor'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "hertz",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1m"
+    }
+  ]
+}

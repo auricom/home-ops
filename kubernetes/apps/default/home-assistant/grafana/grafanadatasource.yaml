@@ -1,0 +1,32 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: scribe
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  uid: scribe
+  valuesFrom:
+    - targetPath: secureJsonData.password
+      valueFrom:
+        secretKeyRef:
+          name: home-assistant-db-grafana
+          key: password
+  datasource:
+    type: grafana-postgresql-datasource
+    name: scribe
+    access: proxy
+    url: home-assistant-db-rw.default.svc.cluster.local:5432
+    user: grafana_reader
+    jsonData:
+      database: scribe
+      sslmode: require
+      postgresVersion: 1800
+      timescaledb: true
+      maxOpenConns: 5
+    secureJsonData:
+      password: ${password}

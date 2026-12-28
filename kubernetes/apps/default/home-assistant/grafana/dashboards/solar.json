@@ -1,0 +1,572 @@
+{
+  "uid": "ha-solar",
+  "title": "Solar",
+  "description": "Fronius production, self-consumption and grid exchange, from Scribe.",
+  "tags": ["home-assistant", "scribe"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-30d/d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Production",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) AS \"Production\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Home consumption",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) + coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS \"Home consumption\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Imported",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS \"Imported\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Exported",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0) AS \"Exported\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Self-consumption",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) / nullif(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0), 0) AS \"Self-consumption\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Share of solar production used at home."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Self-sufficiency",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) / nullif(greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) + coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0), 0) AS \"Self-sufficiency\" FROM inc WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Share of home consumption covered by solar."
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Home consumption per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT time_bucket('1 day', bucket, 'Europe/Paris') AS time, greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS \"From solar\", coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS \"From grid\" FROM inc WHERE $__timeFilter(bucket) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "1d"
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Solar production per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT time_bucket('1 day', bucket, 'Europe/Paris') AS time, greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS \"Used at home\", coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0) AS \"Exported\" FROM inc WHERE $__timeFilter(bucket) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "1d"
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Energy per month",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz)\nSELECT to_char(bucket AT TIME ZONE 'Europe/Paris', 'YYYY-MM') AS month, coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) AS \"Production\", coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS \"Imported\", coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0) AS \"Exported\" FROM inc WHERE $__timeFilter(bucket) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "month",
+        "showValue": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Production and Solcast forecast",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, k) AS (VALUES\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp')),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY m.k ORDER BY h.bucket), h.value_min), 0) / 1000 AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL\n    AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days'\n    AND h.bucket <= $__timeTo()::timestamptz),\nforecast AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, max(value_max) AS kwh FROM states_hourly\n  WHERE entity_id = 'sensor.solcast_pv_forecast_forecast_today' AND $__timeFilter(bucket) GROUP BY 1),\nactual AS (SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) AS kwh FROM inc WHERE $__timeFilter(bucket) GROUP BY 1)\nSELECT day AS time, actual.kwh AS \"Production\", forecast.kwh AS \"Forecast\"\nFROM actual FULL JOIN forecast USING (day) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Forecast is the highest Solcast estimate published for that day.",
+      "interval": "1d"
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Power",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, label) AS (VALUES\n    ('sensor.fronius_primo_gen24_pv_power', 'Solar'),\n    ('sensor.fronius_primo_gen24_load', 'Home'),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_power', 'Grid'))\nSELECT time_bucket('$__interval', s.time) AS time, m.label AS metric, avg(s.value) AS value\nFROM states s JOIN m USING (entity_id)\nWHERE $__interval_ms < 3600000 AND $__timeFilter(s.time) AND s.value IS NOT NULL\nGROUP BY 1, 2\nUNION ALL\nSELECT time_bucket('$__interval', h.bucket) AS time, m.label AS metric, avg(h.value_avg) AS value\nFROM states_hourly h JOIN m USING (entity_id)\nWHERE $__interval_ms >= 3600000 AND $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "watt",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Grid is positive when importing and negative when exporting.",
+      "interval": "1m"
+    }
+  ]
+}
