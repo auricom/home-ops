@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: spegel
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  json: |-
+    {
+      "uid": "spegel",
+      "title": "Spegel",
+      "schemaVersion": 39,
+      "time": {"from": "now-24h", "to": "now"},
+      "panels": [
+        {
+          "id": 1,
+          "type": "timeseries",
+          "title": "Mirror requests per second",
+          "gridPos": {"x": 0, "y": 0, "w": 24, "h": 9},
+          "targets": [{
+            "refId": "A",
+            "expr": "sum by (registry, cache) (rate(spegel_mirror_requests_total[$__rate_interval]))",
+            "legendFormat": "{{registry}} {{cache}}"
+          }]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Last successful mirror",
+          "gridPos": {"x": 0, "y": 9, "w": 24, "h": 5},
+          "fieldConfig": {"defaults": {"unit": "dateTimeFromNow", "mappings": [
+            {"type": "value", "options": {"0": {"text": "No success since startup"}}}
+          ]}},
+          "targets": [{
+            "refId": "A",
+            "expr": "max by (pod) (spegel_mirror_last_success_timestamp_seconds) * 1000",
+            "instant": true,
+            "legendFormat": "{{pod}}"
+          }]
+        }
+      ]
+    }

@@ -10,17 +10,12 @@ spec:
     name: spegel
   interval: 1h
   values:
-    grafanaDashboard:
-      enabled: true
-      mode: GrafanaOperator
-      grafanaOperator:
-        matchLabels:
-          dashboards: grafana
     service:
       registry:
-        hostPort: 29999
+        nodePort: 30020
     serviceMonitor:
       enabled: true
     spegel:
+      containerdMirrorAdd: false
       containerdSock: /run/containerd/containerd.sock
       containerdRegistryConfigPath: /etc/cri/conf.d/hosts
