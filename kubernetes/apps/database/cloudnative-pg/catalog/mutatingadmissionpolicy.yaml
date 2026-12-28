@@ -1,0 +1,66 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/admissionregistration.k8s.io/mutatingadmissionpolicy_v1.json
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cnpg-en-us-locale
+spec:
+  matchConstraints:
+    objectSelector:
+      matchExpressions:
+        - key: cnpg.io/cluster
+          operator: In
+          values: [bookorbit-db, immich-pg, silo-db, zipline-db]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE]
+        resources: [pods]
+  matchConditions:
+    - name: minimal-postgres
+      expression: >-
+        object.metadata.namespace == "default" &&
+        object.spec.containers.exists(c, c.image.startsWith("ghcr.io/cloudnative-pg/postgresql:") && c.image.contains("-minimal-"))
+  variables:
+    - name: postgres
+      expression: >-
+        object.spec.containers.filter(c, c.image.startsWith("ghcr.io/cloudnative-pg/postgresql:") && c.image.contains("-minimal-"))[0]
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              volumes: [Object.spec.volumes{
+                name: "locales", emptyDir: Object.spec.volumes.emptyDir{}
+              }],
+              initContainers: [Object.spec.initContainers{
+                name: "generate-locale",
+                image: variables.postgres.image,
+                command: ["/usr/bin/localedef", "--no-archive", "-i", "en_US", "-f", "UTF-8", "/locales/en_US.utf8"],
+                securityContext: Object.spec.initContainers.securityContext{
+                  allowPrivilegeEscalation: false,
+                  readOnlyRootFilesystem: true,
+                  runAsNonRoot: true,
+                  capabilities: Object.spec.initContainers.securityContext.capabilities{drop: ["ALL"]},
+                  seccompProfile: Object.spec.initContainers.securityContext.seccompProfile{type: "RuntimeDefault"}
+                },
+                volumeMounts: [Object.spec.initContainers.volumeMounts{name: "locales", mountPath: "/locales"}]
+              }],
+              containers: [Object.spec.containers{
+                name: variables.postgres.name,
+                env: [Object.spec.containers.env{name: "LOCPATH", value: "/locales"}],
+                volumeMounts: [Object.spec.containers.volumeMounts{name: "locales", mountPath: "/locales", readOnly: true}]
+              }]
+            }
+          }
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/admissionregistration.k8s.io/mutatingadmissionpolicybinding_v1.json
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cnpg-en-us-locale
+spec:
+  policyName: cnpg-en-us-locale

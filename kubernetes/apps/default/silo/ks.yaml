@@ -29,7 +29,7 @@ metadata:
   name: silo-cnpg
 spec:
   dependsOn:
-    - name: cloudnative-pg
+    - name: cloudnative-pg-catalog
       namespace: database
     - name: plugin-barman-cloud
       namespace: database

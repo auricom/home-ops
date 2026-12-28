@@ -7,15 +7,16 @@ kind: Cluster
 metadata:
   name: bookorbit-db
 spec:
-  instances: 1
-  # A single-instance PDB allows no disruptions and blocks node drains.
-  enablePDB: false
-  resourcesUpdateStrategy: inPlace
-  # PostgreSQL 18.6 with pgvector 0.8.6, verified against the live source.
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
-  imagePullPolicy: IfNotPresent
-  enableSuperuserAccess: false
-  primaryUpdateStrategy: unsupervised
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql
+    major: 18
+  postgresql:
+    extensions:
+      - name: pgvector
+        image:
+          reference: ghcr.io/cloudnative-pg/pgvector:0.8.6-18-trixie@sha256:2da4ddaf07cec8edf9ea265968c5368a5df4568737964d2a268d9843589e3e42
   resources:
     requests:
       cpu: 500m
