@@ -5,18 +5,18 @@ kind: Cluster
 metadata:
   name: immich-pg
 spec:
-  instances: 1
-  # A single-instance PDB allows no disruptions and blocks node drains.
-  enablePDB: false
-  resourcesUpdateStrategy: inPlace
-  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:3cf030e4f55fe5cc8f1ca8b8cd8ae0de8f6a3e532500a6d6e4c13131e99f559c
-  imagePullPolicy: IfNotPresent
-  enableSuperuserAccess: false
-  primaryUpdateStrategy: unsupervised
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql
+    major: 19
   postgresql:
     shared_preload_libraries:
       - vchord
     extensions:
+      - name: pgvector
+        image:
+          reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-19-trixie@sha256:aec92589c266c6795fedaa2e3b91bdbc6f6027d5bf9f5753c25aa421b9933731
       - name: vchord
         image:
           reference: ghcr.io/grzonu/vchord-cnpg:19-1.5.0@sha256:710e610eea6361efdbd33bcf1e583fb435bbf840a75372ba09eafbdc6e23f04b
