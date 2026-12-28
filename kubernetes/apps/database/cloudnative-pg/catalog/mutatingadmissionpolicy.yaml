@@ -36,7 +36,23 @@ spec:
               volumes: [Object.spec.volumes{
                 name: "locales", emptyDir: Object.spec.volumes.emptyDir{}
               }],
-              initContainers: [Object.spec.initContainers{
+              containers: [Object.spec.containers{
+                name: variables.postgres.name,
+                env: [Object.spec.containers.env{name: "LOCPATH", value: "/locales"}],
+                volumeMounts: [Object.spec.containers.volumeMounts{name: "locales", mountPath: "/locales", readOnly: true}]
+              }]
+            }
+          }
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          (has(object.spec.initContainers) ? [] : [
+            JSONPatch{op: "add", path: "/spec/initContainers", value: []}
+          ]) + [
+            JSONPatch{
+              op: "add",
+              path: "/spec/initContainers/-",
+              value: Object.spec.initContainers{
                 name: "generate-locale",
                 image: variables.postgres.image,
                 command: ["/usr/bin/localedef", "--no-archive", "-i", "en_US", "-f", "UTF-8", "/locales/en_US.utf8"],
@@ -48,14 +64,9 @@ spec:
                   seccompProfile: Object.spec.initContainers.securityContext.seccompProfile{type: "RuntimeDefault"}
                 },
                 volumeMounts: [Object.spec.initContainers.volumeMounts{name: "locales", mountPath: "/locales"}]
-              }],
-              containers: [Object.spec.containers{
-                name: variables.postgres.name,
-                env: [Object.spec.containers.env{name: "LOCPATH", value: "/locales"}],
-                volumeMounts: [Object.spec.containers.volumeMounts{name: "locales", mountPath: "/locales", readOnly: true}]
-              }]
+              }
             }
-          }
+          ]
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/admissionregistration.k8s.io/mutatingadmissionpolicybinding_v1.json
 apiVersion: admissionregistration.k8s.io/v1
