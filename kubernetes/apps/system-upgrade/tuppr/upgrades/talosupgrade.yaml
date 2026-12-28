@@ -23,6 +23,11 @@ spec:
       kind: CephCluster
       expr: |-
         status.ceph.health in ['HEALTH_OK']
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      expr: |-
+        status.readyInstances == object.spec.instances &&
+        status.conditions.exists(c, c.type == "Ready" && c.status == "True")
   silences:
     - matchers:
         - name: alertname
