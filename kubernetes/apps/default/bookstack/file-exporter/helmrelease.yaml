@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: homeylab/bookstack-file-exporter
-              tag: 3.0.1@sha256:5cf38b17a20f30244f6a1fc2c9b536d1c69538af0869a4d907eeaa403b63ad32
+              tag: 3.0.2@sha256:b7d2e598e0665967e832c0db1389621be165dc7a5bcce28413038b342d06d275
             env:
               LOG_LEVEL: info
             envFrom:
