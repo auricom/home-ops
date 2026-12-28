@@ -1,0 +1,56 @@
+---
+# Long-term Home Assistant history, written by the Scribe integration.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: home-assistant-db
+spec:
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql
+    major: 18
+  postgresql:
+    shared_preload_libraries:
+      - timescaledb
+    extensions:
+      # The official timescaledb-oss image is Apache-only: no compression or
+      # retention policies, which Scribe relies on.
+      - name: timescaledb
+        image:
+          reference: ghcr.io/adampetrovic/timescaledb-cnpg:2.32.3-18-trixie
+    parameters:
+      max_locks_per_transaction: "128"
+      timescaledb.telemetry_level: "off"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  storage:
+    size: 20Gi
+    storageClass: ceph-block
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: home-assistant-db-store
+        serverName: home-assistant-db
+  externalClusters:
+    - name: home-assistant-db-restore
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: home-assistant-db-store
+          serverName: home-assistant-db
+  bootstrap:
+    initdb:
+      database: scribe
+      owner: scribe
+      encoding: UTF8
+      secret:
+        name: home-assistant-db-app
+  monitoring:
+    enablePodMonitor: true

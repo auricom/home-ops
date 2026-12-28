@@ -51,8 +51,29 @@
       extractVersionTemplate: "^19-(?<version>\\d+\\.\\d+\\.\\d+)$",
       versioningTemplate: "semver",
     },
+    {
+      // Only offer SQL versions that have a corresponding PG18 image.
+      customType: "regex",
+      managerFilePatterns: ["/^kubernetes/apps/default/home-assistant/cnpg/database\\.yaml$/"],
+      matchStrings: ['version: "(?<currentValue>\\d+\\.\\d+\\.\\d+)"'],
+      depNameTemplate: "home-assistant-timescaledb-sql",
+      packageNameTemplate: "ghcr.io/adampetrovic/timescaledb-cnpg",
+      datasourceTemplate: "docker",
+      extractVersionTemplate: "^(?<version>\\d+\\.\\d+\\.\\d+)-18-trixie$",
+      versioningTemplate: "semver",
+    },
   ],
   packageRules: [
+    {
+      description: "Review the TimescaleDB image and SQL upgrade together",
+      matchPackageNames: ["ghcr.io/adampetrovic/timescaledb-cnpg"],
+      groupName: "home-assistant timescaledb",
+      automerge: false,
+    },
+    {
+      matchDepNames: ["home-assistant-timescaledb-sql"],
+      pinDigests: false,
+    },
     {
       description: "Review the PG19 VectorChord image and SQL upgrade together",
       matchPackageNames: ["ghcr.io/grzonu/vchord-cnpg"],
