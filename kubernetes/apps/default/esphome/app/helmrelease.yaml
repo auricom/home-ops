@@ -57,7 +57,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/esphome
-              tag: 2026.12.2@sha256:2a7124cd82095c79ab7ac8e897d0d5614c8aeda2046b133ca0452f399a939432
+              tag: 2026.12.3@sha256:9c855ce7ab4f8976a1444d0fae37840340dddc23f6be3e3c399c3bc545890403
             # env:
             #   ESPHOME_DASHBOARD_USE_PING: true
             probes:
