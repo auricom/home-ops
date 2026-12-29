@@ -1,0 +1,545 @@
+{
+  "uid": "ha-insulation",
+  "title": "House insulation",
+  "description": "Heat needed by the house and overnight cooling by room, from Scribe.",
+  "tags": ["home-assistant", "scribe"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-90d/d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Heat needed per degree",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\ngap AS (\n  SELECT time_bucket('1 day', r.bucket, 'Europe/Paris') AS day, avg(r.v) AS indoor, avg(o.v) AS outdoor\n  FROM room r JOIN outdoor o USING (bucket) WHERE r.v IS NOT NULL AND o.v IS NOT NULL GROUP BY 1),\nheat AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, sum(inc) AS kwh, count(*) AS n FROM (\n    SELECT bucket, greatest(value_max - coalesce(lag(value_max) OVER (ORDER BY bucket), value_min), 0) AS inc\n    FROM states_hourly\n    WHERE entity_id = 'sensor.aquarea_pump_total_production_total' AND value_max IS NOT NULL\n      AND bucket >= $__timeFrom()::timestamptz - interval '2 days' AND bucket <= $__timeTo()::timestamptz) x\n  WHERE $__timeFilter(bucket) GROUP BY 1\n  -- Skip the day the sensor was created, which is incomplete.\n  HAVING time_bucket('1 day', bucket, 'Europe/Paris') > (\n    SELECT min(bucket) FROM states_hourly WHERE entity_id = 'sensor.aquarea_pump_total_production_total')),\ndaily AS (\n  SELECT day, indoor, outdoor, indoor - outdoor AS gap, kwh, kwh * 1000 / 24 / nullif(indoor - outdoor, 0) AS wk\n  FROM gap LEFT JOIN heat USING (day)\n  WHERE day >= $__timeFrom()::timestamptz AND day < time_bucket('1 day', $__timeTo()::timestamptz, 'Europe/Paris'))\nSELECT sum(kwh) * 1000 / 24 / nullif(sum(gap), 0) AS \"Heat needed per degree\" FROM daily WHERE kwh IS NOT NULL AND gap > 3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "suffix: W/°C"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Average heating power for each degree between indoors and outdoors. Lower is better insulated. Sunshine, cooking and appliances make it look better than it is. Counts complete days only."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Heat produced",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\ngap AS (\n  SELECT time_bucket('1 day', r.bucket, 'Europe/Paris') AS day, avg(r.v) AS indoor, avg(o.v) AS outdoor\n  FROM room r JOIN outdoor o USING (bucket) WHERE r.v IS NOT NULL AND o.v IS NOT NULL GROUP BY 1),\nheat AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, sum(inc) AS kwh, count(*) AS n FROM (\n    SELECT bucket, greatest(value_max - coalesce(lag(value_max) OVER (ORDER BY bucket), value_min), 0) AS inc\n    FROM states_hourly\n    WHERE entity_id = 'sensor.aquarea_pump_total_production_total' AND value_max IS NOT NULL\n      AND bucket >= $__timeFrom()::timestamptz - interval '2 days' AND bucket <= $__timeTo()::timestamptz) x\n  WHERE $__timeFilter(bucket) GROUP BY 1\n  -- Skip the day the sensor was created, which is incomplete.\n  HAVING time_bucket('1 day', bucket, 'Europe/Paris') > (\n    SELECT min(bucket) FROM states_hourly WHERE entity_id = 'sensor.aquarea_pump_total_production_total')),\ndaily AS (\n  SELECT day, indoor, outdoor, indoor - outdoor AS gap, kwh, kwh * 1000 / 24 / nullif(indoor - outdoor, 0) AS wk\n  FROM gap LEFT JOIN heat USING (day)\n  WHERE day >= $__timeFrom()::timestamptz AND day < time_bucket('1 day', $__timeTo()::timestamptz, 'Europe/Paris'))\nSELECT sum(kwh) AS \"Heat produced\" FROM daily"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Average indoor",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\ngap AS (\n  SELECT time_bucket('1 day', r.bucket, 'Europe/Paris') AS day, avg(r.v) AS indoor, avg(o.v) AS outdoor\n  FROM room r JOIN outdoor o USING (bucket) WHERE r.v IS NOT NULL AND o.v IS NOT NULL GROUP BY 1),\nheat AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, sum(inc) AS kwh, count(*) AS n FROM (\n    SELECT bucket, greatest(value_max - coalesce(lag(value_max) OVER (ORDER BY bucket), value_min), 0) AS inc\n    FROM states_hourly\n    WHERE entity_id = 'sensor.aquarea_pump_total_production_total' AND value_max IS NOT NULL\n      AND bucket >= $__timeFrom()::timestamptz - interval '2 days' AND bucket <= $__timeTo()::timestamptz) x\n  WHERE $__timeFilter(bucket) GROUP BY 1\n  -- Skip the day the sensor was created, which is incomplete.\n  HAVING time_bucket('1 day', bucket, 'Europe/Paris') > (\n    SELECT min(bucket) FROM states_hourly WHERE entity_id = 'sensor.aquarea_pump_total_production_total')),\ndaily AS (\n  SELECT day, indoor, outdoor, indoor - outdoor AS gap, kwh, kwh * 1000 / 24 / nullif(indoor - outdoor, 0) AS wk\n  FROM gap LEFT JOIN heat USING (day)\n  WHERE day >= $__timeFrom()::timestamptz AND day < time_bucket('1 day', $__timeTo()::timestamptz, 'Europe/Paris'))\nSELECT avg(indoor) AS \"Indoor\" FROM daily"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Average outdoor",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\ngap AS (\n  SELECT time_bucket('1 day', r.bucket, 'Europe/Paris') AS day, avg(r.v) AS indoor, avg(o.v) AS outdoor\n  FROM room r JOIN outdoor o USING (bucket) WHERE r.v IS NOT NULL AND o.v IS NOT NULL GROUP BY 1),\nheat AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, sum(inc) AS kwh, count(*) AS n FROM (\n    SELECT bucket, greatest(value_max - coalesce(lag(value_max) OVER (ORDER BY bucket), value_min), 0) AS inc\n    FROM states_hourly\n    WHERE entity_id = 'sensor.aquarea_pump_total_production_total' AND value_max IS NOT NULL\n      AND bucket >= $__timeFrom()::timestamptz - interval '2 days' AND bucket <= $__timeTo()::timestamptz) x\n  WHERE $__timeFilter(bucket) GROUP BY 1\n  -- Skip the day the sensor was created, which is incomplete.\n  HAVING time_bucket('1 day', bucket, 'Europe/Paris') > (\n    SELECT min(bucket) FROM states_hourly WHERE entity_id = 'sensor.aquarea_pump_total_production_total')),\ndaily AS (\n  SELECT day, indoor, outdoor, indoor - outdoor AS gap, kwh, kwh * 1000 / 24 / nullif(indoor - outdoor, 0) AS wk\n  FROM gap LEFT JOIN heat USING (day)\n  WHERE day >= $__timeFrom()::timestamptz AND day < time_bucket('1 day', $__timeTo()::timestamptz, 'Europe/Paris'))\nSELECT avg(outdoor) AS \"Outdoor\" FROM daily"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "xychart",
+      "title": "Heat per day by temperature difference",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\ngap AS (\n  SELECT time_bucket('1 day', r.bucket, 'Europe/Paris') AS day, avg(r.v) AS indoor, avg(o.v) AS outdoor\n  FROM room r JOIN outdoor o USING (bucket) WHERE r.v IS NOT NULL AND o.v IS NOT NULL GROUP BY 1),\nheat AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, sum(inc) AS kwh, count(*) AS n FROM (\n    SELECT bucket, greatest(value_max - coalesce(lag(value_max) OVER (ORDER BY bucket), value_min), 0) AS inc\n    FROM states_hourly\n    WHERE entity_id = 'sensor.aquarea_pump_total_production_total' AND value_max IS NOT NULL\n      AND bucket >= $__timeFrom()::timestamptz - interval '2 days' AND bucket <= $__timeTo()::timestamptz) x\n  WHERE $__timeFilter(bucket) GROUP BY 1\n  -- Skip the day the sensor was created, which is incomplete.\n  HAVING time_bucket('1 day', bucket, 'Europe/Paris') > (\n    SELECT min(bucket) FROM states_hourly WHERE entity_id = 'sensor.aquarea_pump_total_production_total')),\ndaily AS (\n  SELECT day, indoor, outdoor, indoor - outdoor AS gap, kwh, kwh * 1000 / 24 / nullif(indoor - outdoor, 0) AS wk\n  FROM gap LEFT JOIN heat USING (day)\n  WHERE day >= $__timeFrom()::timestamptz AND day < time_bucket('1 day', $__timeTo()::timestamptz, 'Europe/Paris'))\nSELECT gap AS \"Indoor minus outdoor\", kwh AS \"Heat produced\" FROM daily WHERE kwh IS NOT NULL ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth",
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 7
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Indoor minus outdoor"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Indoor minus outdoor"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Heat produced"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "description": "One point per day. The steeper the slope, the more heat the house loses. Compare winters to see the effect of insulation work."
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Heat needed per degree, by day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\ngap AS (\n  SELECT time_bucket('1 day', r.bucket, 'Europe/Paris') AS day, avg(r.v) AS indoor, avg(o.v) AS outdoor\n  FROM room r JOIN outdoor o USING (bucket) WHERE r.v IS NOT NULL AND o.v IS NOT NULL GROUP BY 1),\nheat AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, sum(inc) AS kwh, count(*) AS n FROM (\n    SELECT bucket, greatest(value_max - coalesce(lag(value_max) OVER (ORDER BY bucket), value_min), 0) AS inc\n    FROM states_hourly\n    WHERE entity_id = 'sensor.aquarea_pump_total_production_total' AND value_max IS NOT NULL\n      AND bucket >= $__timeFrom()::timestamptz - interval '2 days' AND bucket <= $__timeTo()::timestamptz) x\n  WHERE $__timeFilter(bucket) GROUP BY 1\n  -- Skip the day the sensor was created, which is incomplete.\n  HAVING time_bucket('1 day', bucket, 'Europe/Paris') > (\n    SELECT min(bucket) FROM states_hourly WHERE entity_id = 'sensor.aquarea_pump_total_production_total')),\ndaily AS (\n  SELECT day, indoor, outdoor, indoor - outdoor AS gap, kwh, kwh * 1000 / 24 / nullif(indoor - outdoor, 0) AS wk\n  FROM gap LEFT JOIN heat USING (day)\n  WHERE day >= $__timeFrom()::timestamptz AND day < time_bucket('1 day', $__timeTo()::timestamptz, 'Europe/Paris'))\nSELECT day AS time, wk AS \"Heat needed\" FROM daily WHERE gap > 3 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "suffix: W/°C",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["mean"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "1d"
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Overnight cooling by room",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\nstep AS (\n  SELECT r.room, r.bucket, r.v AS indoor, r.v - o.v AS gap, r.v - lag(r.v) OVER (PARTITION BY r.room ORDER BY r.bucket) AS delta\n  FROM room r JOIN outdoor o USING (bucket)),\nnight AS (\n  SELECT *, time_bucket('1 day', bucket + interval '2 hours', 'Europe/Paris') AS night FROM step\n  WHERE extract(hour FROM bucket AT TIME ZONE 'Europe/Paris') IN (23, 0, 1, 2, 3, 4, 5) AND delta IS NOT NULL AND gap > 3)\nSELECT room AS \"Room\", avg(indoor) AS \"Temperature\",\n  avg(delta) FILTER (WHERE delta < 0) AS \"Cooling per hour\",\n  -avg(delta) FILTER (WHERE delta < 0) / nullif(avg(gap) FILTER (WHERE delta < 0), 0) AS \"Loss per hour\",\n  count(DISTINCT night) AS \"Nights\"\nFROM night GROUP BY 1 ORDER BY 4 DESC NULLS LAST"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temperature"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cooling per hour"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss per hour"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Nights"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Hours between 23:00 and 06:00 when the room was cooling. Loss per hour is the share of the difference with outdoors lost each hour: rooms at the top lose heat fastest. Heating that runs overnight hides part of the loss."
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Average overnight drop by room",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\nstep AS (\n  SELECT r.room, r.bucket, r.v AS indoor, r.v - o.v AS gap, r.v - lag(r.v) OVER (PARTITION BY r.room ORDER BY r.bucket) AS delta\n  FROM room r JOIN outdoor o USING (bucket)),\nnight AS (\n  SELECT *, time_bucket('1 day', bucket + interval '2 hours', 'Europe/Paris') AS night FROM step\n  WHERE extract(hour FROM bucket AT TIME ZONE 'Europe/Paris') IN (23, 0, 1, 2, 3, 4, 5) AND delta IS NOT NULL AND gap > 3),\nn AS (SELECT room, night, sum(delta) AS change FROM night GROUP BY 1, 2)\nSELECT room AS \"Room\", -avg(change) AS \"Drop\" FROM n GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "Room",
+        "showValue": "auto",
+        "orientation": "horizontal"
+      },
+      "description": "From 22:00 to 06:00. A negative value means the room warmed up."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Indoor and outdoor temperature",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH room AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\noutdoor AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\ngap AS (\n  SELECT time_bucket('1 day', r.bucket, 'Europe/Paris') AS day, avg(r.v) AS indoor, avg(o.v) AS outdoor\n  FROM room r JOIN outdoor o USING (bucket) WHERE r.v IS NOT NULL AND o.v IS NOT NULL GROUP BY 1),\nheat AS (\n  SELECT time_bucket('1 day', bucket, 'Europe/Paris') AS day, sum(inc) AS kwh, count(*) AS n FROM (\n    SELECT bucket, greatest(value_max - coalesce(lag(value_max) OVER (ORDER BY bucket), value_min), 0) AS inc\n    FROM states_hourly\n    WHERE entity_id = 'sensor.aquarea_pump_total_production_total' AND value_max IS NOT NULL\n      AND bucket >= $__timeFrom()::timestamptz - interval '2 days' AND bucket <= $__timeTo()::timestamptz) x\n  WHERE $__timeFilter(bucket) GROUP BY 1\n  -- Skip the day the sensor was created, which is incomplete.\n  HAVING time_bucket('1 day', bucket, 'Europe/Paris') > (\n    SELECT min(bucket) FROM states_hourly WHERE entity_id = 'sensor.aquarea_pump_total_production_total')),\ndaily AS (\n  SELECT day, indoor, outdoor, indoor - outdoor AS gap, kwh, kwh * 1000 / 24 / nullif(indoor - outdoor, 0) AS wk\n  FROM gap LEFT JOIN heat USING (day)\n  WHERE day >= $__timeFrom()::timestamptz AND day < time_bucket('1 day', $__timeTo()::timestamptz, 'Europe/Paris'))\nSELECT day AS time, indoor AS \"Indoor\", outdoor AS \"Outdoor\" FROM daily ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "celsius",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Daily averages. Indoor is the average of nine rooms, without the veranda and the homelab.",
+      "interval": "1d"
+    }
+  ]
+}

@@ -1,0 +1,595 @@
+{
+  "uid": "ha-energy-costs",
+  "title": "Energy costs",
+  "description": "Electricity cost and consumption by device, from Scribe.",
+  "tags": ["home-assistant", "scribe"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-30d/d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Grid electricity",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT sum(imp * price) AS \"Grid electricity\" FROM e"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "currencyEUR"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Energy imported from the grid, at the EDF peak or off-peak price of each hour."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Subscription",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT (SELECT avg(value_avg) FROM states_hourly WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_abonnement_hphc_9kva_ttc' AND $__timeFilter(bucket))\n    / 365.25 * extract(epoch FROM $__timeTo()::timestamptz - $__timeFrom()::timestamptz)::float8 / 86400 AS \"Subscription\""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "currencyEUR"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Share of the yearly EDF subscription for the selected period."
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Saved by solar",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT sum(self * price) AS \"Saved by solar\" FROM e"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "currencyEUR"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Solar energy used at home, at the price you would have paid for it."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Bought off-peak",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT sum(imp) FILTER (WHERE offpeak) / nullif(sum(imp), 0) AS \"Bought off-peak\" FROM e"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Heat pump",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT sum(hp * price) AS \"Heat pump\" FROM e"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "currencyEUR"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Priced at the tariff of each hour, as if all of it came from the grid. Recorded since 28 December 2026."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Homelab",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT sum(lab * price) AS \"Homelab\" FROM e"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "currencyEUR"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Priced at the tariff of each hour, as if all of it came from the grid."
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Grid cost per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT time_bucket('1 day', bucket, 'Europe/Paris') AS time, coalesce(sum(imp * price) FILTER (WHERE NOT offpeak), 0) AS \"Peak\", coalesce(sum(imp * price) FILTER (WHERE offpeak), 0) AS \"Off-peak\" FROM e GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "currencyEUR",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "1d"
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Consumption per day by device",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT time_bucket('1 day', bucket, 'Europe/Paris') AS time, sum(hp) AS \"Heat pump\", sum(lab) AS \"Homelab\", sum(office) AS \"Office\", sum(vacuum + printer + pool) AS \"Vacuum, 3D printer and pool\", greatest(sum(home - hp - lab - office - vacuum - printer - pool), 0) AS \"Everything else\" FROM e GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "barAlignment": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Before 28 December 2026 the heat pump was not measured and counts under everything else.",
+      "interval": "1d"
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Cost by device",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak),\nt AS (\n  SELECT 'Heat pump' AS device, sum(hp) AS kwh, sum(hp * price) AS cost FROM e\n  UNION ALL SELECT 'Homelab', sum(lab), sum(lab * price) FROM e\n  UNION ALL SELECT 'Office', sum(office), sum(office * price) FROM e\n  UNION ALL SELECT 'Vacuum', sum(vacuum), sum(vacuum * price) FROM e\n  UNION ALL SELECT '3D printer', sum(printer), sum(printer * price) FROM e\n  UNION ALL SELECT 'Pool pump', sum(pool), sum(pool * price) FROM e\n  UNION ALL SELECT 'Everything else', greatest(sum(home - hp - lab - office - vacuum - printer - pool), 0), greatest(sum((home - hp - lab - office - vacuum - printer - pool) * price), 0) FROM e)\nSELECT device AS \"Device\", kwh AS \"Energy\", cost AS \"Cost\", kwh / nullif(sum(kwh) OVER (), 0) AS \"Share\" FROM t ORDER BY kwh DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "kwatth"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Priced at the tariff of each hour, as if all of it came from the grid."
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Grid cost per month",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT to_char(bucket AT TIME ZONE 'Europe/Paris', 'YYYY-MM') AS month, coalesce(sum(imp * price) FILTER (WHERE NOT offpeak), 0) AS \"Peak\", coalesce(sum(imp * price) FILTER (WHERE offpeak), 0) AS \"Off-peak\" FROM e GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "currencyEUR"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "month",
+        "showValue": "auto",
+        "stacking": "normal"
+      },
+      "description": "Without the subscription."
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Consumption by hour of day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, k, factor) AS (VALUES\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_imported', 'imp', 0.001),\n    ('sensor.fronius_smart_meter_ts_100a_1_meter_1_exported', 'exp', 0.001),\n    ('sensor.fronius_primo_gen24_ac_energy', 'pv', 0.001),\n    ('sensor.aquarea_pump_total_consumption_total', 'hp', 1),\n    ('sensor.powerplug_homelab_k8s0_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s1_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_k8s2_energy', 'lab', 1),\n    ('sensor.powerplug_homelab_storage_energy', 'lab', 1),\n    ('sensor.powerplug_bureau_claude_energy', 'office', 1),\n    ('sensor.powerplug_aspirateur_eureka_j15_pro_ultra_energy', 'vacuum', 1),\n    ('sensor.powerplug_3dprinter_energy', 'printer', 1),\n    ('sensor.powerplug_jardin_pompe_piscine_energy', 'pool', 1)),\ninc AS (\n  SELECT h.bucket, m.k,\n    greatest(h.value_max - coalesce(lag(h.value_max) OVER (PARTITION BY h.entity_id ORDER BY h.bucket), h.value_min), 0) * m.factor AS kwh\n  FROM states_hourly h JOIN m USING (entity_id)\n  WHERE h.value_max IS NOT NULL AND h.bucket >= $__timeFrom()::timestamptz - interval '2 days' AND h.bucket <= $__timeTo()::timestamptz),\ntariff AS (\n  SELECT bucket, avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_actuel_hphc_9kva_ttc' AND $__timeFilter(bucket) GROUP BY 1),\npeak AS (\n  SELECT avg(value_avg) AS price FROM states_hourly\n  WHERE entity_id = 'sensor.tarif_edf_hphc_9kva_tarif_heures_pleines_ttc' AND $__timeFilter(bucket)),\nhourly AS (\n  SELECT bucket,\n    coalesce(sum(kwh) FILTER (WHERE k = 'imp'), 0) AS imp,\n    greatest(coalesce(sum(kwh) FILTER (WHERE k = 'pv'), 0) - coalesce(sum(kwh) FILTER (WHERE k = 'exp'), 0), 0) AS self,\n    coalesce(sum(kwh) FILTER (WHERE k = 'hp'), 0) AS hp,\n    coalesce(sum(kwh) FILTER (WHERE k = 'lab'), 0) AS lab,\n    coalesce(sum(kwh) FILTER (WHERE k = 'office'), 0) AS office,\n    coalesce(sum(kwh) FILTER (WHERE k = 'vacuum'), 0) AS vacuum,\n    coalesce(sum(kwh) FILTER (WHERE k = 'printer'), 0) AS printer,\n    coalesce(sum(kwh) FILTER (WHERE k = 'pool'), 0) AS pool\n  FROM inc WHERE $__timeFilter(bucket) GROUP BY 1),\ne AS (\n  SELECT hourly.*, imp + self AS home, coalesce(tariff.price, peak.price) AS price,\n    coalesce(tariff.price, peak.price) < peak.price - 0.001 AS offpeak\n  FROM hourly LEFT JOIN tariff USING (bucket) CROSS JOIN peak)\nSELECT to_char(bucket AT TIME ZONE 'Europe/Paris', 'HH24') || 'h' AS hour, avg(home) AS \"Home\", avg(lab) AS \"Homelab\", avg(self) AS \"From solar\"\nFROM e GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "hour",
+        "showValue": "never"
+      },
+      "description": "Average for each hour of the day over the selected period. Off-peak hours are 00:00-06:00 and 14:00-16:00."
+    }
+  ]
+}

@@ -9,9 +9,13 @@ resources:
 configMapGenerator:
   - name: home-assistant-dashboards
     files:
+      - device-health.json=./dashboards/device-health.json
+      - energy-costs.json=./dashboards/energy-costs.json
       - heat-pump.json=./dashboards/heat-pump.json
       - indoor-climate.json=./dashboards/indoor-climate.json
+      - insulation.json=./dashboards/insulation.json
       - solar.json=./dashboards/solar.json
+      - ventilation.json=./dashboards/ventilation.json
 generatorOptions:
   disableNameSuffixHash: true
   annotations:
