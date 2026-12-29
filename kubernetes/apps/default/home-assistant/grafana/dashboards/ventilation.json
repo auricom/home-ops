@@ -1,0 +1,653 @@
+{
+  "uid": "ha-ventilation",
+  "title": "Ventilation",
+  "description": "Effect of the Healthbox on CO₂ and humidity, and mould risk by room, from Scribe.",
+  "tags": ["home-assistant", "scribe"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "co2room",
+        "label": "CO₂ room",
+        "type": "custom",
+        "query": "Chambre 2,Bureau,Chambre 1,Cuisine",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "Chambre 2",
+          "value": "Chambre 2",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "Chambre 2",
+            "value": "Chambre 2",
+            "selected": true
+          },
+          {
+            "text": "Bureau",
+            "value": "Bureau",
+            "selected": false
+          },
+          {
+            "text": "Chambre 1",
+            "value": "Chambre 1",
+            "selected": false
+          },
+          {
+            "text": "Cuisine",
+            "value": "Cuisine",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "bathroom",
+        "label": "Bathroom",
+        "type": "custom",
+        "query": "Salle de bains RdC,Salle de bains étage",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "Salle de bains RdC",
+          "value": "Salle de bains RdC",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "Salle de bains RdC",
+            "value": "Salle de bains RdC",
+            "selected": true
+          },
+          {
+            "text": "Salle de bains étage",
+            "value": "Salle de bains étage",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Effect on CO₂",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, room, kind) AS (VALUES\n    ('sensor.healthbox_3_0_bureau_airflow', 'Bureau', 'air'),\n    ('sensor.meter_pro_co2_2f93_carbon_dioxide', 'Bureau', 'val'),\n    ('sensor.healthbox_3_0_chambre_1_airflow', 'Chambre 1', 'air'),\n    ('sensor.meter_pro_co2_f469_carbon_dioxide', 'Chambre 1', 'val'),\n    ('sensor.healthbox_3_0_chambre_2_airflow', 'Chambre 2', 'air'),\n    ('sensor.meter_pro_co2_77c3_carbon_dioxide', 'Chambre 2', 'val'),\n    ('sensor.healthbox_3_0_cuisine_airflow', 'Cuisine', 'air'),\n    ('sensor.s1_pro_multi_sense_97b4f4_scd40_co2_concentration', 'Cuisine', 'val')),\ng AS (\n  SELECT time_bucket_gapfill('5 minutes', s.time, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS t, m.room, m.kind, locf(avg(s.value)) AS v\n  FROM states s JOIN m USING (entity_id)\n  WHERE $__timeFilter(s.time) AND s.value IS NOT NULL GROUP BY 1, 2, 3),\nw AS (\n  SELECT t, room, max(v) FILTER (WHERE kind = 'air') AS air, max(v) FILTER (WHERE kind = 'val') AS val FROM g GROUP BY 1, 2),\nc AS (\n  SELECT *, (lead(val, 3) OVER (PARTITION BY room ORDER BY t) - val) * 4 AS change FROM w WHERE air IS NOT NULL AND val IS NOT NULL)\nSELECT room AS \"Room\", avg((air >= 50)::int) AS \"Time boosted\",\n  avg(val) FILTER (WHERE air >= 50) AS \"Level boosted\", avg(val) FILTER (WHERE air < 50) AS \"Level normal\",\n  avg(change) FILTER (WHERE air >= 50) AS \"Change boosted\", avg(change) FILTER (WHERE air < 50) AS \"Change normal\"\nFROM c GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time boosted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Level boosted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ppm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Level normal"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ppm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change boosted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ppm/h"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change normal"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ppm/h"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Boosted means an airflow of 50% or more. Change is how fast the level moves over the next 15 minutes: ventilation works when it falls faster while boosted."
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Effect on humidity",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m(entity_id, room, kind) AS (VALUES\n    ('sensor.healthbox_3_0_salle_de_bains_rdc_airflow', 'Salle de bains RdC', 'air'),\n    ('sensor.indoor_outdoor_meter_7349_humidity', 'Salle de bains RdC', 'val'),\n    ('sensor.healthbox_3_0_salle_de_bains_etage_airflow', 'Salle de bains étage', 'air'),\n    ('sensor.indoor_outdoor_meter_3945_humidity', 'Salle de bains étage', 'val')),\ng AS (\n  SELECT time_bucket_gapfill('5 minutes', s.time, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS t, m.room, m.kind, locf(avg(s.value)) AS v\n  FROM states s JOIN m USING (entity_id)\n  WHERE $__timeFilter(s.time) AND s.value IS NOT NULL GROUP BY 1, 2, 3),\nw AS (\n  SELECT t, room, max(v) FILTER (WHERE kind = 'air') AS air, max(v) FILTER (WHERE kind = 'val') AS val FROM g GROUP BY 1, 2),\nc AS (\n  SELECT *, (lead(val, 3) OVER (PARTITION BY room ORDER BY t) - val) * 4 AS change FROM w WHERE air IS NOT NULL AND val IS NOT NULL)\nSELECT room AS \"Room\", avg((air >= 50)::int) AS \"Time boosted\",\n  avg(val) FILTER (WHERE air >= 50) AS \"Level boosted\", avg(val) FILTER (WHERE air < 50) AS \"Level normal\",\n  avg(change) FILTER (WHERE air >= 50) AS \"Change boosted\", avg(change) FILTER (WHERE air < 50) AS \"Change normal\"\nFROM c GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time boosted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Level boosted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Level normal"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change boosted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: %/h"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change normal"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: %/h"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Boosted means an airflow of 50% or more. Change is how fast the level moves over the next 15 minutes: ventilation works when it falls faster while boosted."
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "CO₂ and airflow, $co2room",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, room, kind) AS (VALUES\n    ('sensor.healthbox_3_0_bureau_airflow', 'Bureau', 'air'),\n    ('sensor.meter_pro_co2_2f93_carbon_dioxide', 'Bureau', 'val'),\n    ('sensor.healthbox_3_0_chambre_1_airflow', 'Chambre 1', 'air'),\n    ('sensor.meter_pro_co2_f469_carbon_dioxide', 'Chambre 1', 'val'),\n    ('sensor.healthbox_3_0_chambre_2_airflow', 'Chambre 2', 'air'),\n    ('sensor.meter_pro_co2_77c3_carbon_dioxide', 'Chambre 2', 'val'),\n    ('sensor.healthbox_3_0_cuisine_airflow', 'Cuisine', 'air'),\n    ('sensor.s1_pro_multi_sense_97b4f4_scd40_co2_concentration', 'Cuisine', 'val')),\nsel AS (SELECT * FROM m WHERE room = '$co2room'),\ng AS (\n  SELECT time_bucket_gapfill('$__interval', s.time, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS t, m.room, m.kind, locf(avg(s.value)) AS v\n  FROM states s JOIN sel AS m USING (entity_id)\n  WHERE $__timeFilter(s.time) AND s.value IS NOT NULL GROUP BY 1, 2, 3),\nw AS (\n  SELECT t, room, max(v) FILTER (WHERE kind = 'air') AS air, max(v) FILTER (WHERE kind = 'val') AS val FROM g GROUP BY 1, 2)\nSELECT t AS time, val AS \"CO₂\", air AS \"Airflow\" FROM w ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "ppm",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Airflow"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Humidity and airflow, $bathroom",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH m(entity_id, room, kind) AS (VALUES\n    ('sensor.healthbox_3_0_salle_de_bains_rdc_airflow', 'Salle de bains RdC', 'air'),\n    ('sensor.indoor_outdoor_meter_7349_humidity', 'Salle de bains RdC', 'val'),\n    ('sensor.healthbox_3_0_salle_de_bains_etage_airflow', 'Salle de bains étage', 'air'),\n    ('sensor.indoor_outdoor_meter_3945_humidity', 'Salle de bains étage', 'val')),\nsel AS (SELECT * FROM m WHERE room = '$bathroom'),\ng AS (\n  SELECT time_bucket_gapfill('$__interval', s.time, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS t, m.room, m.kind, locf(avg(s.value)) AS v\n  FROM states s JOIN sel AS m USING (entity_id)\n  WHERE $__timeFilter(s.time) AND s.value IS NOT NULL GROUP BY 1, 2, 3),\nw AS (\n  SELECT t, room, max(v) FILTER (WHERE kind = 'air') AS air, max(v) FILTER (WHERE kind = 'val') AS val FROM g GROUP BY 1, 2)\nSELECT t AS time, val AS \"Humidity\", air AS \"Airflow\" FROM w ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Airflow"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Mould risk by room",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH t AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\nh AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_humidity', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_humidity', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_humidity', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_humidity', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_humidity', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_humidity', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_humidity', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_humidity', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_humidity', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\no AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\nr AS (\n  SELECT t.bucket, t.room, t.v AS temp, h.v AS hum, h.v * exp(17.62 * (t.v) / (243.12 + (t.v))) / exp(17.62 * ((o.v + 0.7 * (t.v - o.v))) / (243.12 + ((o.v + 0.7 * (t.v - o.v))))) AS wall\n  FROM t JOIN h USING (bucket, room) JOIN o USING (bucket)\n  WHERE t.v IS NOT NULL AND h.v IS NOT NULL AND o.v IS NOT NULL)\nSELECT room AS \"Room\", avg(temp) AS \"Temperature\", avg(hum) AS \"Humidity\", avg((hum > 65)::int) AS \"Time above 65%\",\n  avg(wall) AS \"Humidity at cold spots\", avg((wall > 80)::int) AS \"Time at risk\"\nFROM r GROUP BY 1 ORDER BY 6 DESC, 5 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temperature"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Humidity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Humidity at cold spots"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time above 65%"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time at risk"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.05
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.25
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Estimates the humidity at the coldest wall corners, assuming average insulation (temperature factor 0.7). Mould can grow when it stays above 80%."
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Humidity at cold spots",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH t AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_temperature', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_temperature', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_temperature', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_temperature', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_temperature', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_temperature', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_temperature', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_temperature', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_temperature', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\nh AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.meter_pro_co2_2f93_humidity', 'Bureau'),\n    ('sensor.apollo_air_1_f99c6c_sen55_humidity', 'Buanderie'),\n    ('sensor.meter_pro_co2_f469_humidity', 'Chambre 1'),\n    ('sensor.meter_pro_co2_77c3_humidity', 'Chambre 2'),\n    ('sensor.s1_pro_multi_sense_97b4f4_bme688_humidity', 'Cuisine'),\n    ('sensor.indoor_outdoor_meter_1125_humidity', 'Palier'),\n    ('sensor.indoor_outdoor_meter_7349_humidity', 'Salle de bains RdC'),\n    ('sensor.indoor_outdoor_meter_3945_humidity', 'Salle de bains étage'),\n    ('sensor.indoor_outdoor_thermo_hygrometer_263c_humidity', 'Salon')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\no AS (\n  SELECT time_bucket_gapfill('1 hour', h.bucket, $__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS bucket, m.room, locf(avg(h.value_avg)) AS v\n  FROM states_hourly h JOIN (VALUES\n    ('sensor.indoor_outdoor_meter_250b_temperature', 'out')) AS m(entity_id, room) USING (entity_id)\n  WHERE $__timeFilter(h.bucket) AND h.value_avg IS NOT NULL GROUP BY 1, 2),\nr AS (\n  SELECT t.bucket, t.room, t.v AS temp, h.v AS hum, h.v * exp(17.62 * (t.v) / (243.12 + (t.v))) / exp(17.62 * ((o.v + 0.7 * (t.v - o.v))) / (243.12 + ((o.v + 0.7 * (t.v - o.v))))) AS wall\n  FROM t JOIN h USING (bucket, room) JOIN o USING (bucket)\n  WHERE t.v IS NOT NULL AND h.v IS NOT NULL AND o.v IS NOT NULL)\nSELECT bucket AS time, room AS metric, wall AS value FROM r ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Estimate, see the mould risk table.",
+      "interval": "1h"
+    }
+  ]
+}

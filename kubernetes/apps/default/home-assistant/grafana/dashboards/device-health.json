@@ -1,0 +1,500 @@
+{
+  "uid": "ha-device-health",
+  "title": "Device health",
+  "description": "Batteries, unreachable devices and recording volume, from Scribe.",
+  "tags": ["home-assistant", "scribe"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Low batteries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH last AS (\n  SELECT e.*, coalesce(d.name_by_user, d.name) AS device, s.time, s.state, s.value, s.attributes\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  CROSS JOIN LATERAL (\n    SELECT time, state, value, attributes FROM states_raw\n    WHERE metadata_id = e.id AND time > now() - interval '30 days' ORDER BY time DESC LIMIT 1) s)\nSELECT count(*) AS \"Low batteries\" FROM last WHERE attributes->>'device_class' = 'battery' AND entity_id LIKE 'sensor.%' AND platform <> 'battery_notes' AND value < 20"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Battery level below 20%."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Devices unavailable",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH last AS (\n  SELECT e.*, coalesce(d.name_by_user, d.name) AS device, s.time, s.state, s.value, s.attributes\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  CROSS JOIN LATERAL (\n    SELECT time, state, value, attributes FROM states_raw\n    WHERE metadata_id = e.id AND time > now() - interval '30 days' ORDER BY time DESC LIMIT 1) s)\nSELECT count(DISTINCT device_id) AS \"Devices unavailable\" FROM last WHERE state = 'unavailable' AND device_id IS NOT NULL AND platform <> 'energy'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Devices with at least one unavailable entity."
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Database size",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT pg_database_size(current_database()) AS \"Database size\""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 12884901888
+              },
+              {
+                "color": "red",
+                "value": 17179869184
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "The volume holds 20 GiB, which also has to fit the write-ahead log."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "States recorded per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT sum(samples) / (extract(epoch FROM max(bucket) - min(bucket) + interval '1 hour')::float8 / 86400) AS \"States per day\" FROM states_hourly_raw WHERE $__timeFilter(bucket)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Batteries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH last AS (\n  SELECT e.*, coalesce(d.name_by_user, d.name) AS device, s.time, s.state, s.value, s.attributes\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  CROSS JOIN LATERAL (\n    SELECT time, state, value, attributes FROM states_raw\n    WHERE metadata_id = e.id AND time > now() - interval '30 days' ORDER BY time DESC LIMIT 1) s)\nSELECT b.device AS \"Device\", b.value AS \"Level\", t.state AS \"Type\", r.state::timestamptz AS \"Last replaced\", b.time AS \"Last change\"\nFROM last b\nLEFT JOIN last t ON t.device_id = b.device_id AND t.platform = 'battery_notes' AND t.entity_id LIKE '%\\_battery\\_type'\nLEFT JOIN last r ON r.device_id = b.device_id AND r.platform = 'battery_notes' AND r.entity_id LIKE '%\\_battery\\_last\\_replaced' AND r.state ~ '^[0-9]{4}-'\nWHERE b.attributes->>'device_class' = 'battery' AND b.entity_id LIKE 'sensor.%' AND b.platform <> 'battery_notes'\nORDER BY b.value NULLS FIRST"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Level"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 20
+                    },
+                    {
+                      "color": "green",
+                      "value": 40
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "An empty level means the device is unavailable."
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Unavailable devices",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH last AS (\n  SELECT e.*, coalesce(d.name_by_user, d.name) AS device, s.time, s.state, s.value, s.attributes\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  CROSS JOIN LATERAL (\n    SELECT time, state, value, attributes FROM states_raw\n    WHERE metadata_id = e.id AND time > now() - interval '30 days' ORDER BY time DESC LIMIT 1) s)\nSELECT device AS \"Device\", platform AS \"Integration\", count(*) FILTER (WHERE state = 'unavailable') AS \"Unavailable\", count(*) AS \"Entities\", min(time) FILTER (WHERE state = 'unavailable') AS \"Recorded since\"\nFROM last WHERE device IS NOT NULL AND platform <> 'energy'\nGROUP BY 1, 2 HAVING count(*) FILTER (WHERE state = 'unavailable') > 0 ORDER BY 3 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "description": "Restarting Home Assistant resets the date."
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Sensors without new readings",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH last AS (\n  SELECT e.*, coalesce(d.name_by_user, d.name) AS device, s.time, s.state, s.value, s.attributes\n  FROM entities e LEFT JOIN devices d ON d.device_id = e.device_id\n  CROSS JOIN LATERAL (\n    SELECT time, state, value, attributes FROM states_raw\n    WHERE metadata_id = e.id AND time > now() - interval '30 days' ORDER BY time DESC LIMIT 1) s)\nSELECT device AS \"Device\", name AS \"Sensor\", value AS \"Value\", attributes->>'unit_of_measurement' AS \"Unit\", time AS \"Last change\"\nFROM last WHERE attributes->>'device_class' IN ('temperature', 'humidity', 'carbon_dioxide', 'illuminance', 'pm25') AND entity_id LIKE 'sensor.%' AND value IS NOT NULL AND time < now() - interval '12 hours' ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "description": "Temperature, humidity, CO2, light and PM2.5 sensors that have not changed for 12 hours. Scribe only stores changes, so a very stable room can appear here. Restarting Home Assistant resets the date."
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Busiest entities",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH n AS (\n  SELECT metadata_id, sum(samples) AS states FROM states_hourly_raw WHERE $__timeFilter(bucket) GROUP BY 1),\nspan AS (\n  SELECT extract(epoch FROM max(bucket) - min(bucket) + interval '1 hour')::float8 / 86400 AS days, sum(samples) AS total FROM states_hourly_raw WHERE $__timeFilter(bucket))\nSELECT e.entity_id AS \"Entity\", e.platform AS \"Integration\", n.states / span.days AS \"States per day\", n.states / span.total AS \"Share\"\nFROM n JOIN entities e ON e.id = n.metadata_id CROSS JOIN span ORDER BY n.states DESC LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Candidates to slow down or exclude from Scribe."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "States recorded per hour by integration",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "scribe"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "scribe"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT r.bucket AS time, coalesce(e.platform, 'other') AS metric, sum(r.samples)::float8 AS value\nFROM states_hourly_raw r JOIN entities e ON e.id = r.metadata_id\nWHERE $__timeFilter(r.bucket) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["min", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1h"
+    }
+  ]
+}
