@@ -14,3 +14,8 @@ spec:
       name: timescaledb
       # Must match the extension image in cluster.yaml, which ships one version.
       version: "2.32.3"
+  permissions:
+    connect:
+      # CNPG does not let other roles connect by default.
+      - name: grafana_reader
+        type: grant
