@@ -24,6 +24,23 @@ spec:
         dataFrom:
           - extract:
               key: github-release-monitor
+      apprise:
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: onepassword-connect
+        target:
+          template:
+            data:
+              APPRISE_STATELESS_URLS: pover://{{ .PUSHOVER_USER_KEY }}@{{ .PUSHOVER_APP_TOKEN }}
+        data:
+          - secretKey: PUSHOVER_USER_KEY
+            remoteRef:
+              key: pushover
+              property: PUSHOVER_USER_KEY
+          - secretKey: PUSHOVER_APP_TOKEN
+            remoteRef:
+              key: pushover-notifier
+              property: PUSHOVER_APP_TOKEN
     controllers:
       github-release-monitor:
         strategy: Recreate
@@ -35,6 +52,7 @@ spec:
               repository: ghcr.io/iamspido/github-release-monitor
               tag: 2.6.2@sha256:b9affdef5caa93a46c040523c1013b14ebce5239b3141b578bee1cb20f1e8ee3
             env:
+              APPRISE_URL: http://127.0.0.1:8000/notify
               AUTHENTICATION_METHOD: Basic
               BETTER_AUTH_URL: https://github-release-monitor.xpander.ovh
               PORT: &port 3000
@@ -55,6 +73,21 @@ spec:
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+          apprise:
+            image:
+              repository: docker.io/caronc/apprise
+              tag: 2.4.0@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
+            env:
+              APPRISE_WORKER_COUNT: 1
+              APPRISE_STATEFUL_MODE: disabled
+            envFrom:
+              - externalSecretRef:
+                  identifier: apprise
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              allowPrivilegeEscalation: false
               capabilities: { drop: [ALL] }
     defaultPodOptions:
       securityContext:
@@ -84,5 +117,7 @@ spec:
       config:
         enabled: true
         existingClaim: *app
-        globalMounts:
-          - path: /app/data
+        advancedMounts:
+          github-release-monitor:
+            app:
+              - path: /app/data
