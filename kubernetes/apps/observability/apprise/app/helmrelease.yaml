@@ -18,7 +18,7 @@ spec:
         target:
           template:
             data:
-              github-release-monitor.cfg: pover://{{ .PUSHOVER_USER_KEY }}@{{ .PUSHOVER_APP_TOKEN }}
+              github-release-monitor.cfg: <releases>=pover://{{ .PUSHOVER_USER_KEY }}@{{ .PUSHOVER_APP_TOKEN }}
         data:
           - secretKey: PUSHOVER_USER_KEY
             remoteRef:
