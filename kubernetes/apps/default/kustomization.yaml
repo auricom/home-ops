@@ -25,6 +25,7 @@ resources:
   - ./filebrowser/ks.yaml
   - ./flaresolverr/ks.yaml
   - ./freshrss/ks.yaml
+  - ./github-release-monitor/ks.yaml
   - ./home-assistant/ks.yaml
   - ./homebox/ks.yaml
   - ./homelab/ks.yaml

@@ -1,0 +1,88 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app github-release-monitor
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: github-release-monitor
+  values:
+    externalSecrets:
+      github-release-monitor:
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: onepassword-connect
+        target:
+          template:
+            engineVersion: v2
+            data:
+              BETTER_AUTH_SECRET: "{{ .BETTER_AUTH_SECRET }}"
+              AUTH_SETUP_TOKEN: "{{ .AUTH_SETUP_TOKEN }}"
+        dataFrom:
+          - extract:
+              key: github-release-monitor
+    controllers:
+      github-release-monitor:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/iamspido/github-release-monitor
+              tag: 2.6.2@sha256:b9affdef5caa93a46c040523c1013b14ebce5239b3141b578bee1cb20f1e8ee3
+            env:
+              AUTHENTICATION_METHOD: Basic
+              BETTER_AUTH_URL: https://github-release-monitor.xpander.ovh
+              PORT: &port 3000
+            envFrom:
+              - externalSecretRef:
+                  identifier: github-release-monitor
+            probes:
+              liveness: &probes
+                enabled: true
+              readiness: *probes
+              startup: *probes
+            resources:
+              requests:
+                cpu: 15m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames: ["{{ .Release.Name }}.xpander.ovh"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: *app
+                port: *port
+    persistence:
+      config:
+        enabled: true
+        existingClaim: *app
+        globalMounts:
+          - path: /app/data
