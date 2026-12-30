@@ -10,6 +10,24 @@ spec:
     kind: OCIRepository
     name: apprise
   values:
+    externalSecrets:
+      apprise:
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: onepassword-connect
+        target:
+          template:
+            data:
+              github-release-monitor.cfg: pover://{{ .PUSHOVER_USER_KEY }}@{{ .PUSHOVER_APP_TOKEN }}
+        data:
+          - secretKey: PUSHOVER_USER_KEY
+            remoteRef:
+              key: pushover
+              property: PUSHOVER_USER_KEY
+          - secretKey: PUSHOVER_APP_TOKEN
+            remoteRef:
+              key: pushover-notifier
+              property: PUSHOVER_APP_TOKEN
     defaultPodOptions:
       enableServiceLinks: false
       securityContext:
@@ -19,6 +37,8 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
     controllers:
       apprise:
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
             image:
@@ -26,6 +46,8 @@ spec:
               repository: docker.io/caronc/apprise
               tag: 2.4.0@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
             env:
+              APPRISE_CONFIG_LOCK: "yes"
+              APPRISE_STATEFUL_MODE: simple
               APPRISE_WORKER_COUNT: 1
             probes:
               liveness:
@@ -49,3 +71,10 @@ spec:
           - backendRefs:
               - name: *app
                 port: *port
+    persistence:
+      config:
+        type: secret
+        externalSecretRef: apprise
+        globalMounts:
+          - path: /config/github-release-monitor.cfg
+            subPath: github-release-monitor.cfg
