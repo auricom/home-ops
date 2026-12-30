@@ -35,7 +35,7 @@ spec:
               repository: ghcr.io/iamspido/github-release-monitor
               tag: 2.6.2@sha256:b9affdef5caa93a46c040523c1013b14ebce5239b3141b578bee1cb20f1e8ee3
             env:
-              APPRISE_URL: http://apprise.observability.svc.cluster.local:8000/notify/github-release-monitor
+              APPRISE_URL: http://apprise.observability.svc.cluster.local:8000/notify/github-release-monitor?tag=releases
               AUTHENTICATION_METHOD: Basic
               BETTER_AUTH_URL: https://github-release-monitor.xpander.ovh
               PORT: &port 3000
