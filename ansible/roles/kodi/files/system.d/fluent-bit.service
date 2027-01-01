@@ -9,6 +9,7 @@ Restart=always
 RestartSec=10
 ExecStart=/usr/bin/env docker run --rm --name kodi-fluent-bit \
   -v /storage/.config/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro \
+  -v /storage/.config/fluent-bit-parsers.conf:/fluent-bit/etc/fluent-bit-parsers.conf:ro \
   -v /storage/.kodi/temp:/kodi:ro \
   -v /run/log/journal:/run/log/journal:ro \
   -v kodi-fluent-bit:/state \
