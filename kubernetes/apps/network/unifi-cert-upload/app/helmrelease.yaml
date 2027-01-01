@@ -43,8 +43,8 @@ spec:
         containers:
           app:
             image:
-              repository: mirror.gcr.io/rockylinux/rockylinux
-              tag: 10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+              repository: ghcr.io/auricom/toolbox
+              tag: rolling@sha256:e151486903cea721507b2038c940915cc8578237605a74626e0edc905f4dc173
             command:
               - /bin/bash
               - /scripts/upload.sh

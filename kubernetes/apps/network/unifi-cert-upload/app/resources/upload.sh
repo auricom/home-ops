@@ -97,9 +97,6 @@ activate_certificate() {
 main() {
   local fingerprint certificate id
 
-  info "Installing dependencies..."
-  dnf install -y jq openssl
-
   umask 077
   work_dir="$(mktemp -d)"
   trap 'rm -rf "${work_dir}"' EXIT
