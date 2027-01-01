@@ -64,6 +64,14 @@ spec:
         path: /mnt/vol1/photo/Export
         globalMounts:
           - path: /external_libs
+      external-photo:
+        enabled: true
+        type: nfs
+        server: 192.168.30.10
+        path: /mnt/vol1/photo
+        globalMounts:
+          - path: /external_photo
+            readOnly: true
       tmpfs:
         type: emptyDir
         globalMounts:
