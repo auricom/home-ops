@@ -14,7 +14,7 @@ spec:
       immich:
         annotations:
           reloader.stakater.com/auto: "true"
-        strategy: RollingUpdate
+        strategy: Recreate
         containers:
           app:
             image:
