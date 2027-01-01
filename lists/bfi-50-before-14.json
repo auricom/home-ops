@@ -56,6 +56,14 @@
     "watch_year": 2029
   },
   {
+    "title": "Shaun le mouton, le film",
+    "original_title": "Shaun the Sheep Movie",
+    "year": 2015,
+    "imdb_id": "tt2872750",
+    "age": 5,
+    "watch_year": 2029
+  },
+  {
     "title": "Le Magicien d'Oz",
     "original_title": "The Wizard of Oz",
     "year": 1939,
@@ -108,6 +116,46 @@
     "original_title": "The Adventures of Robin Hood",
     "year": 1938,
     "imdb_id": "tt0029843",
+    "age": 6,
+    "watch_year": 2030
+  },
+  {
+    "title": "Hansel et Gretel",
+    "original_title": "Hansel and Gretel",
+    "year": 1954,
+    "imdb_id": "tt0248062",
+    "age": 6,
+    "watch_year": 2030
+  },
+  {
+    "title": "Blanche-Neige et Rose-Rouge",
+    "original_title": "Snow White and Rose Red",
+    "year": 1954,
+    "imdb_id": "tt0214098",
+    "age": 6,
+    "watch_year": 2030
+  },
+  {
+    "title": "La Belle au bois dormant",
+    "original_title": "The Sleeping Beauty",
+    "year": 1954,
+    "imdb_id": "tt0252004",
+    "age": 6,
+    "watch_year": 2030
+  },
+  {
+    "title": "Cendrillon",
+    "original_title": "Cinderella",
+    "year": 1954,
+    "imdb_id": "tt1889380",
+    "age": 6,
+    "watch_year": 2030
+  },
+  {
+    "title": "Poucette",
+    "original_title": "Thumbelina",
+    "year": 1954,
+    "imdb_id": "tt0213627",
     "age": 6,
     "watch_year": 2030
   },
@@ -168,6 +216,22 @@
     "watch_year": 2031
   },
   {
+    "title": "Le Géant de fer",
+    "original_title": "The Iron Giant",
+    "year": 1999,
+    "imdb_id": "tt0129167",
+    "age": 7,
+    "watch_year": 2031
+  },
+  {
+    "title": "Le Chant de la mer",
+    "original_title": "Song of the Sea",
+    "year": 2014,
+    "imdb_id": "tt1865505",
+    "age": 7,
+    "watch_year": 2031
+  },
+  {
     "title": "Où est la maison de mon ami ?",
     "original_title": "Khāneh-ye doust kojāst?",
     "year": 1987,
@@ -212,6 +276,14 @@
     "original_title": "A Day at the Races",
     "year": 1937,
     "imdb_id": "tt0028772",
+    "age": 8,
+    "watch_year": 2032
+  },
+  {
+    "title": "Le Chien jaune de Mongolie",
+    "original_title": "Die Höhle des gelben Hundes",
+    "year": 2005,
+    "imdb_id": "tt0432325",
     "age": 8,
     "watch_year": 2032
   },
@@ -304,6 +376,38 @@
     "watch_year": 2034
   },
   {
+    "title": "Ma vie de Courgette",
+    "original_title": "Ma vie de Courgette",
+    "year": 2016,
+    "imdb_id": "tt2321405",
+    "age": 10,
+    "watch_year": 2034
+  },
+  {
+    "title": "Wadjda",
+    "original_title": "Wadjda",
+    "year": 2012,
+    "imdb_id": "tt2258858",
+    "age": 10,
+    "watch_year": 2034
+  },
+  {
+    "title": "I Wish : Nos vœux secrets",
+    "original_title": "Kiseki",
+    "year": 2011,
+    "imdb_id": "tt1650453",
+    "age": 10,
+    "watch_year": 2034
+  },
+  {
+    "title": "Tomboy",
+    "original_title": "Tomboy",
+    "year": 2011,
+    "imdb_id": "tt1847731",
+    "age": 10,
+    "watch_year": 2034
+  },
+  {
     "title": "Kes",
     "original_title": "Kes",
     "year": 1969,
@@ -360,6 +464,14 @@
     "watch_year": 2035
   },
   {
+    "title": "À la poursuite de Ricky Baker",
+    "original_title": "Hunt for the Wilderpeople",
+    "year": 2016,
+    "imdb_id": "tt4698684",
+    "age": 11,
+    "watch_year": 2035
+  },
+  {
     "title": "Billy Elliot",
     "original_title": "Billy Elliot",
     "year": 2000,
@@ -384,6 +496,38 @@
     "watch_year": 2036
   },
   {
+    "title": "Your Name.",
+    "original_title": "Kimi no na wa.",
+    "year": 2016,
+    "imdb_id": "tt5311514",
+    "age": 12,
+    "watch_year": 2036
+  },
+  {
+    "title": "Joue-la comme Beckham",
+    "original_title": "Bend It Like Beckham",
+    "year": 2002,
+    "imdb_id": "tt0286499",
+    "age": 12,
+    "watch_year": 2036
+  },
+  {
+    "title": "Il m'a appelée Malala",
+    "original_title": "He Named Me Malala",
+    "year": 2015,
+    "imdb_id": "tt3065132",
+    "age": 12,
+    "watch_year": 2036
+  },
+  {
+    "title": "Wallay",
+    "original_title": "Wallay",
+    "year": 2017,
+    "imdb_id": "tt6584902",
+    "age": 12,
+    "watch_year": 2036
+  },
+  {
     "title": "Fucking Åmål",
     "original_title": "Fucking Åmål",
     "year": 1998,
@@ -396,6 +540,14 @@
     "original_title": "Walkabout",
     "year": 1971,
     "imdb_id": "tt0067959",
+    "age": 13,
+    "watch_year": 2037
+  },
+  {
+    "title": "Persepolis",
+    "original_title": "Persepolis",
+    "year": 2007,
+    "imdb_id": "tt0808417",
     "age": 13,
     "watch_year": 2037
   }
