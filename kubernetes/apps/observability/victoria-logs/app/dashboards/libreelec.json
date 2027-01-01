@@ -23,6 +23,13 @@
         "current": { "text": "Both", "value": "kodi|systemd" }
       },
       {
+        "name": "level",
+        "label": "Errors table",
+        "type": "custom",
+        "query": "Errors : critical|fatal|error,Errors and warnings : critical|fatal|error|warning",
+        "current": { "text": "Errors", "value": "critical|fatal|error" }
+      },
+      {
         "name": "search",
         "label": "Message (regex)",
         "type": "textbox",
@@ -62,10 +69,127 @@
       ]
     },
     {
+      "id": 3,
+      "type": "table",
+      "title": "Errors",
+      "description": "One row per distinct message. Click Last seen to zoom to it. Counts are a minimum because Kodi collapses repeated messages.",
+      "gridPos": { "x": 0, "y": 7, "w": 24, "h": 10 },
+      "datasource": { "type": "victoriametrics-logs-datasource", "uid": "$datasource" },
+      "fieldConfig": {
+        "defaults": { "custom": { "filterable": true } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Last seen" },
+            "properties": [
+              { "id": "custom.width", "value": 190 },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Zoom to this error",
+                    "url": "/d/libreelec-logs?time=${__value.numeric}&time.window=60000&${source:queryparam}&${level:queryparam}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "First seen" },
+            "properties": [{ "id": "custom.width", "value": 190 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Count" },
+            "properties": [{ "id": "custom.width", "value": 90 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Source" },
+            "properties": [{ "id": "custom.width", "value": 100 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Component" },
+            "properties": [{ "id": "custom.width", "value": 150 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Message" },
+            "properties": [{ "id": "custom.inspect", "value": true }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Level" },
+            "properties": [
+              { "id": "custom.width", "value": 100 },
+              {
+                "id": "custom.cellOptions",
+                "value": { "type": "color-background", "mode": "basic" }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": { "color": "dark-red" },
+                      "fatal": { "color": "dark-red" },
+                      "error": { "color": "red" },
+                      "warning": { "color": "orange" }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": { "sortBy": [{ "displayName": "Last seen", "desc": true }] },
+      "transformations": [
+        { "id": "extractFields", "options": { "source": "labels", "format": "json" } },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              { "targetField": "count", "destinationType": "number" },
+              { "targetField": "first_seen", "destinationType": "time" }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "labels": true, "detected_level": true },
+            "indexByName": {
+              "Time": 0,
+              "level": 1,
+              "app": 2,
+              "component": 3,
+              "Line": 4,
+              "count": 5,
+              "first_seen": 6
+            },
+            "renameByName": {
+              "Time": "Last seen",
+              "level": "Level",
+              "app": "Source",
+              "component": "Component",
+              "Line": "Message",
+              "count": "Count",
+              "first_seen": "First seen"
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "maxLines": 200,
+          "expr": "{host=\"libreelec\",app=~\"${source:raw}\"} _msg:~`(?i)${search:raw}` -_msg:~\"Skipped [0-9]+ duplicate messages\" -(CONTAINER_NAME:=\"kodi-fluent-bit\" _msg:\"[ info]\") | extract_regexp \"T:[0-9]+ +(?P<level>[a-z]+) <(?P<component>[^>]+)>: (?P<detail>(?s:.*?))\\\\s*$\" from _msg | format if (PRIORITY:in(0,1,2)) \"critical\" as level | format if (PRIORITY:=3) \"error\" as level | format if (PRIORITY:=4) \"warning\" as level | format if (app:=systemd) \"<SYSLOG_IDENTIFIER>\" as component | format if (app:=systemd) \"<_msg>\" as detail | filter level:~\"^(${level:raw})$\" | stats by (level,app,component,detail) count() count, min(_time) first_seen, max(_time) last_seen | sort by (last_seen desc) | rename detail as _msg, last_seen as _time"
+        }
+      ]
+    },
+    {
       "id": 2,
       "type": "logs",
       "title": "Latest messages",
-      "gridPos": { "x": 0, "y": 7, "w": 24, "h": 18 },
+      "gridPos": { "x": 0, "y": 17, "w": 24, "h": 18 },
       "datasource": { "type": "victoriametrics-logs-datasource", "uid": "$datasource" },
       "options": {
         "showTime": true,
