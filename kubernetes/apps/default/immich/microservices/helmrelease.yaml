@@ -18,7 +18,7 @@ spec:
           configmap.reloader.stakater.com/reload: &configMap immich-configmap
           reloader.stakater.com/auto: "true"
           secret.reloader.stakater.com/reload: &secret immich-database
-        strategy: RollingUpdate
+        strategy: Recreate
         containers:
           app:
             image:
@@ -41,6 +41,8 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 8000Mi
+              claims:
+                - name: gpu
     defaultPodOptions:
       enableServiceLinks: false
       securityContext:
@@ -49,6 +51,9 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
+      resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: immich-microservices
     persistence:
       library:
         enabled: true
