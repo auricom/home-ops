@@ -1,0 +1,87 @@
+{
+  "uid": "libreelec-logs",
+  "title": "LibreELEC logs",
+  "tags": ["kodi", "libreelec"],
+  "schemaVersion": 39,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "victoriametrics-logs-datasource",
+        "regex": "/^victoria-logs$/",
+        "hide": 2,
+        "refresh": 1
+      },
+      {
+        "name": "source",
+        "label": "Source",
+        "type": "custom",
+        "query": "Both : kodi|systemd,Kodi : kodi,System journal : systemd",
+        "current": { "text": "Both", "value": "kodi|systemd" }
+      },
+      {
+        "name": "search",
+        "label": "Message (regex)",
+        "type": "textbox",
+        "description": "Case-insensitive. Try error|failed, buffering or nfs. Use .* for all messages.",
+        "query": ".*",
+        "current": { "text": ".*", "value": ".*" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Messages by source",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 7 },
+      "datasource": { "type": "victoriametrics-logs-datasource", "uid": "$datasource" },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": { "mode": "normal", "group": "A" }
+          }
+        },
+        "overrides": []
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "statsRange",
+          "expr": "{host=\"libreelec\",app=~\"${source:raw}\"} _msg:~`(?i)${search:raw}` | stats by (app) count()",
+          "legendFormat": "{{app}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "logs",
+      "title": "Latest messages",
+      "gridPos": { "x": 0, "y": 7, "w": 24, "h": 18 },
+      "datasource": { "type": "victoriametrics-logs-datasource", "uid": "$datasource" },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "maxLines": 1000,
+          "expr": "{host=\"libreelec\",app=~\"${source:raw}\"} _msg:~`(?i)${search:raw}`"
+        }
+      ]
+    }
+  ]
+}

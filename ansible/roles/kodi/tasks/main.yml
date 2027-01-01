@@ -2,3 +2,12 @@
 - ansible.builtin.include_tasks: nfs.yml
   tags:
     - nfs
+
+- ansible.builtin.import_tasks: docker.yml
+  tags:
+    - docker
+    - logging
+
+- ansible.builtin.import_tasks: logging.yml
+  tags:
+    - logging

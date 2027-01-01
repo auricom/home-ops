@@ -1,0 +1,48 @@
+---
+- name: docker | check for Docker
+  ansible.builtin.shell: |
+    command -v docker || test -S /var/run/docker.sock || test -d /storage/.kodi/addons/service.system.docker
+  register: kodi_docker
+  changed_when: false
+  failed_when: kodi_docker.rc not in [0, 1]
+  check_mode: false
+
+- name: docker | install Docker from Kodi repository
+  ansible.builtin.command: kodi-send --action=InstallAddon(service.system.docker)
+  changed_when: true
+  when:
+    - kodi_docker.rc == 1
+    - kodi_docker_zip_url is not defined
+
+- name: docker | install Docker from LibreELEC package
+  when:
+    - kodi_docker.rc == 1
+    - kodi_docker_zip_url is defined
+    - not ansible_check_mode
+  block:
+    - name: docker | download Docker add-on
+      ansible.builtin.get_url:
+        url: "{{ kodi_docker_zip_url }}"
+        checksum: "sha256:{{ kodi_docker_zip_sha256 | mandatory }}"
+        dest: /tmp/service.system.docker.zip
+        mode: "0600"
+
+    - name: docker | extract Docker add-on
+      ansible.builtin.command: python3 -m zipfile -e /tmp/service.system.docker.zip /storage/.kodi/addons
+      args:
+        creates: /storage/.kodi/addons/service.system.docker/addon.xml
+
+    - name: docker | register and enable Docker
+      ansible.builtin.command: "kodi-send --action=UpdateLocalAddons --action=Wait(3) --action=EnableAddon(service.system.docker)"
+      changed_when: true
+
+- name: docker | wait for Docker
+  ansible.builtin.command: docker info
+  environment:
+    PATH: "/storage/.kodi/addons/service.system.docker/bin:{{ ansible_facts.env.PATH }}"
+  register: kodi_docker_info
+  changed_when: false
+  until: kodi_docker_info.rc == 0
+  retries: 60
+  delay: 2
+  when: not ansible_check_mode
