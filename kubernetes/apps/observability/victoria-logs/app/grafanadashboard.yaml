@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: libreelec-logs
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: victoria-logs
+  configMapRef:
+    name: victoria-logs-dashboards
+    key: libreelec.json

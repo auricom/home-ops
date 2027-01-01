@@ -1,0 +1,17 @@
+---
+- name: logging | configure Fluent Bit
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/storage/.config/{{ item }}"
+    mode: "0644"
+  loop:
+    - fluent-bit.conf
+    - system.d/fluent-bit.service
+  register: kodi_logging
+
+- name: logging | enable Fluent Bit
+  ansible.builtin.systemd_service:
+    name: fluent-bit.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if kodi_logging.changed else 'started' }}"

@@ -1,0 +1,19 @@
+[Unit]
+Description=Forward LibreELEC logs to VictoriaLogs
+After=network-online.target service.system.docker.service docker.service
+Wants=network-online.target
+
+[Service]
+Environment=PATH=/storage/.kodi/addons/service.system.docker/bin:/usr/bin:/usr/sbin:/bin:/sbin
+Restart=always
+RestartSec=10
+ExecStart=/usr/bin/env docker run --rm --name kodi-fluent-bit \
+  -v /storage/.config/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro \
+  -v /storage/.kodi/temp:/kodi:ro \
+  -v /run/log/journal:/run/log/journal:ro \
+  -v kodi-fluent-bit:/state \
+  cr.fluentbit.io/fluent/fluent-bit:4.2.0
+ExecStop=/usr/bin/env docker stop kodi-fluent-bit
+
+[Install]
+WantedBy=multi-user.target
