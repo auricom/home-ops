@@ -35,6 +35,13 @@ spec:
                   - count: 20
                     paths:
                       - path: /dev/net/tun
+              - --device
+              - |
+                name: dri
+                groups:
+                  - count: 5
+                    paths:
+                      - path: /dev/dri/renderD128
             securityContext:
               privileged: true
             resources:
