@@ -63,6 +63,7 @@ radarr:
 
     quality_profiles:
       - trash_id: 0896c29d74de619df168d23b98104b22 # SQP-1 (1080p)
+        min_format_score: 0
         reset_unmatched_scores:
           enabled: true
         qualities:
