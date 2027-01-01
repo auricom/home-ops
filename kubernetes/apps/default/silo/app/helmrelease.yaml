@@ -26,6 +26,8 @@ spec:
               key: silo
     defaultPodOptions:
       enableServiceLinks: false
+      labels:
+        gpu: shared
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -34,9 +36,13 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         supplementalGroups: [44, 109]
         seccompProfile: { type: RuntimeDefault }
-      resourceClaims:
-        - name: gpu
-          resourceClaimTemplateName: silo
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              gpu: shared
     controllers:
       silo:
         strategy: Recreate
@@ -97,9 +103,8 @@ spec:
                 cpu: 100m
                 memory: 2Gi
               limits:
+                devices.kubevirt.io/dri: 1
                 memory: 6Gi
-              claims:
-                - name: gpu
     service:
       app:
         controller: *app

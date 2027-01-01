@@ -40,20 +40,25 @@ spec:
                 cpu: 10m
                 memory: 512Mi
               limits:
+                devices.kubevirt.io/dri: 1
                 memory: 8000Mi
-              claims:
-                - name: gpu
     defaultPodOptions:
       enableServiceLinks: false
+      labels:
+        gpu: shared
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
-      resourceClaims:
-        - name: gpu
-          resourceClaimTemplateName: immich-microservices
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              gpu: shared
     persistence:
       library:
         enabled: true

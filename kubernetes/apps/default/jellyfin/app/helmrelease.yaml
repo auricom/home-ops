@@ -13,14 +13,20 @@ spec:
   values:
     defaultPodOptions:
       enableServiceLinks: false
-      resourceClaims:
-        - name: gpu
-          resourceClaimTemplateName: jellyfin
+      labels:
+        gpu: shared
       securityContext:
         runAsUser: 568
         runAsGroup: 568
         fsGroup: 568
         fsGroupChangePolicy: OnRootMismatch
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              gpu: shared
     controllers:
       jellyfin:
         annotations:
@@ -55,9 +61,8 @@ spec:
               requests:
                 cpu: 100m
                 memory: 512Mi
-              claims:
-                - name: gpu
               limits:
+                devices.kubevirt.io/dri: 1
                 memory: 4Gi
     service:
       app:
