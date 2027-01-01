@@ -12,6 +12,8 @@ MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 TALOSCONFIG = "{{config_root}}/talosconfig"
 SOPS_AGE_KEY_FILE = "{{env.HOME}}/.config/sops/age/home-ops.txt"
 JUST_UNSTABLE = "1"
+# ansible-core imports cryptography's deprecated DSA classes even when no DSA key is used
+PYTHONWARNINGS = "ignore:DSA is deprecated"
 _.file = { path = "{{config_root}}/.mise/secrets.sops.yaml", redact = true }
 
 [hooks]
