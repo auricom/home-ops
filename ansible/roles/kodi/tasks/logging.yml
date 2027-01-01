@@ -6,6 +6,7 @@
     mode: "0644"
   loop:
     - fluent-bit.conf
+    - fluent-bit-parsers.conf
     - system.d/fluent-bit.service
   register: kodi_logging
 
