@@ -55,7 +55,7 @@ spec:
             command: ["silo"]
             image:
               repository: ghcr.io/silo-server/silo-server
-              tag: latest@sha256:965b4e0486d0abc92c54b269ea08b80ab8e76482b7c05e3fb0ff0b4478774fc5
+              tag: latest@sha256:6e52ef72a0fef5f7d2f6c8a233fd697f66204591dd1db55760cbac6ff2fae1f8
             env:
               MODE: integrated
               PORT: &port 8080
