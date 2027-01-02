@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: ghcr.io/auricom/resilio-sync
-              tag: 3.1.2@sha256:13c2f5796a2d6f7cf5e2a362ec891de27c75f5edc2a484ff260e9872c6cb9cec
+              tag: 3.1.2@sha256:7d236f4bcbecdc9b9274baee6dcd47761e09cb58d235fbc2cfaddaf2b85c45dc
             resources:
               requests:
                 cpu: 250m
