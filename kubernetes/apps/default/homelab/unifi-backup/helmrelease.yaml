@@ -41,7 +41,7 @@ spec:
           app:
             image:
               repository: ghcr.io/auricom/toolbox
-              tag: rolling@sha256:52276e151d4f0c2c434e8a8c4c41e6368726f0e4a352e9fbf4474ab7284f1bbc
+              tag: rolling@sha256:e151486903cea721507b2038c940915cc8578237605a74626e0edc905f4dc173
             command:
               - python
               - /app/unifi_backup.py
